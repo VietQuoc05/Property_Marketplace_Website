@@ -20,13 +20,13 @@ export const Input: React.FC<InputProps> = ({
   const type = isPassword && !showPassword ? 'password' : props.type || 'text';
 
   return (
-    <div className={`flex flex-col ${compact ? 'gap-1' : 'gap-1'} ${className}`}>
+    <div className={`flex flex-col gap-1 ${className}`}>
       {label && (
-        <label className="font-label-sm text-label-sm text-ink-secondary font-medium pl-1">
+        <label className={`${compact ? 'font-label-md text-label-md' : 'font-label-sm text-label-sm'} text-ink-secondary font-medium pl-1`}>
           {label}
         </label>
       )}
-      <div className="relative flex items-center bg-surface-parchment rounded-lg shadow-sm">
+      <div className="relative flex items-center bg-surface-parchment rounded-xl shadow-sm">
         {icon && (
           <span className="material-symbols-outlined absolute left-3 text-ink-secondary text-[20px]">
             {icon}
@@ -35,7 +35,7 @@ export const Input: React.FC<InputProps> = ({
         <input
           {...props}
           type={type}
-          className={`w-full bg-transparent text-ink-primary placeholder:text-ink-quaternary focus:outline-none focus:bg-surface-card rounded-lg transition-colors ${compact ? 'h-9 font-body-sm text-body-sm' : 'h-11 font-body-md text-body-md'} ${icon ? 'pl-10' : 'pl-3'} ${isPassword ? 'pr-10' : 'pr-3'}`}
+          className={`w-full bg-transparent font-body-md text-body-md text-ink-primary placeholder:text-ink-quaternary focus:outline-none focus:bg-surface-card rounded-xl transition-colors ${compact ? 'h-10' : 'h-11'} ${icon ? 'pl-10' : 'pl-3.5'} ${isPassword ? 'pr-10' : 'pr-3.5'}`}
         />
         {isPassword && (
           <button

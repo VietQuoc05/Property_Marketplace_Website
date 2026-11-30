@@ -290,13 +290,13 @@ export default function CreateListingPage() {
   };
 
   const amenitiesCard = (
-    <div className="bg-surface-card rounded-2xl p-3.5 sm:p-4 border border-border-subtle shadow-sm flex flex-col gap-2.5">
-      <h2 className="font-headline-sm text-sm font-semibold text-ink-primary flex items-center gap-1.5 border-b border-border-subtle pb-2">
-        <span className="material-symbols-outlined text-[18px] text-accent-warm">star</span>
+    <div className="bg-surface-card rounded-2xl p-4 sm:p-4.5 border border-border-subtle shadow-sm flex flex-col gap-3">
+      <h2 className="font-headline-sm text-[15px] sm:text-base font-semibold text-ink-primary flex items-center gap-2 border-b border-border-subtle pb-2">
+        <span className="material-symbols-outlined !text-[20px] text-accent-warm">star</span>
         Tiện ích xung quanh
       </h2>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
         {amenitiesList.map((item) => {
           const isSelected = selectedAmenities.includes(item.value);
           return (
@@ -304,14 +304,14 @@ export default function CreateListingPage() {
               key={item.value}
               type="button"
               onClick={() => toggleAmenity(item.value)}
-              className={`flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left transition-all cursor-pointer ${
+              className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                 isSelected
                   ? 'bg-primary text-on-primary border-primary shadow-xs'
                   : 'bg-surface-container/50 text-ink-secondary border-border-subtle hover:bg-surface-container hover:text-ink-primary'
               }`}
             >
-              <span className="material-symbols-outlined !text-[17px] shrink-0">{item.icon}</span>
-              <span className="font-label-sm text-[11px] font-medium leading-tight truncate">
+              <span className="material-symbols-outlined !text-[19px] shrink-0">{item.icon}</span>
+              <span className="font-label-md text-xs sm:text-[13px] font-medium leading-tight truncate">
                 {item.label}
               </span>
             </button>
@@ -323,57 +323,57 @@ export default function CreateListingPage() {
 
   return (
     <div className="flex flex-col min-h-dvh bg-surface">
-      <main className="w-full max-w-6xl xl:max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 lg:py-4">
-        {/* Compact Header Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-3.5">
-          <div className="flex items-center gap-2.5">
+      <main className="w-full max-w-[1440px] 2xl:max-w-[1540px] mx-auto px-4 sm:px-6 lg:px-7 py-2.5 lg:py-3">
+        {/* Header Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-2.5">
+          <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => router.back()}
-              className="shrink-0 w-9 h-9 rounded-full bg-surface-card border border-border-subtle hover:bg-surface-container text-ink-primary shadow-xs flex items-center justify-center transition-all cursor-pointer hover:-translate-x-0.5 active:scale-95"
+              className="shrink-0 w-9.5 h-9.5 rounded-full bg-surface-card border border-border-subtle hover:bg-surface-container text-ink-primary shadow-xs flex items-center justify-center transition-all cursor-pointer hover:-translate-x-0.5 active:scale-95"
               title="Quay lại"
             >
-              <span className="material-symbols-outlined !text-[18px]">arrow_back</span>
+              <span className="material-symbols-outlined !text-[20px]">arrow_back</span>
             </button>
             <div>
-              <h1 className="font-headline-md text-lg sm:text-xl font-bold text-ink-primary leading-tight">
+              <h1 className="font-headline-md text-xl sm:text-[22px] font-bold text-ink-primary leading-tight">
                 Tạo tin đăng mới
               </h1>
-              <p className="text-xs text-ink-secondary leading-tight mt-0.5">
+              <p className="text-xs sm:text-[13px] text-ink-secondary leading-tight mt-0.5">
                 Điền đầy đủ thông tin để bài đăng tiếp cận người thuê nhanh chóng và hiệu quả
               </p>
             </div>
           </div>
 
           {errorMessage && (
-            <div className="px-3 py-1.5 rounded-xl bg-error-container text-on-error-container font-body-sm text-xs flex items-center gap-2 shadow-xs max-w-full lg:max-w-md">
-              <span className="material-symbols-outlined !text-[17px] shrink-0">error</span>
+            <div className="px-3.5 py-2 rounded-xl bg-error-container text-on-error-container font-body-md text-xs sm:text-[13px] flex items-center gap-2 shadow-xs max-w-full lg:max-w-md">
+              <span className="material-symbols-outlined !text-[18px] shrink-0">error</span>
               <span className="line-clamp-2">{errorMessage}</span>
             </div>
           )}
         </div>
 
-        {/* Airy Single-Viewport 2-Column Form Layout */}
+        {/* Single-Viewport 2-Column Form Layout */}
         <form onSubmit={handleSubmit}>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
-            {/* Left Column: Compact Image Gallery & Upload + Amenities (on Desktop) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
+            {/* Left Column: Image Gallery & Upload + Amenities (on Desktop) */}
             <div className="lg:col-span-5 flex flex-col gap-3.5">
-              <div className="bg-surface-card rounded-2xl p-3.5 sm:p-4 border border-border-subtle shadow-sm flex flex-col gap-2.5">
+              <div className="bg-surface-card rounded-2xl p-4 sm:p-4.5 border border-border-subtle shadow-sm flex flex-col gap-3">
                 <div className="flex items-center justify-between">
-                  <h2 className="font-headline-sm text-sm font-semibold text-ink-primary flex items-center gap-1.5">
-                    <span className="material-symbols-outlined !text-[18px] text-accent-warm">collections</span>
+                  <h2 className="font-headline-sm text-[15px] sm:text-base font-semibold text-ink-primary flex items-center gap-2">
+                    <span className="material-symbols-outlined !text-[20px] text-accent-warm">collections</span>
                     Hình ảnh thực tế
                   </h2>
                   {imagePreviews.length > 0 && (
-                    <span className="text-[11px] font-medium text-ink-secondary bg-surface-container px-2.5 py-0.5 rounded-full border border-border-subtle">
+                    <span className="text-xs font-medium text-ink-secondary bg-surface-container px-2.5 py-1 rounded-full border border-border-subtle">
                       Đã chọn {imagePreviews.length} ảnh
                     </span>
                   )}
                 </div>
 
-                {/* Compact Hero Image Preview or Dropzone */}
+                {/* Hero Image Preview or Dropzone */}
                 {imagePreviews.length > 0 ? (
-                  <div className="relative w-full h-44 sm:h-48 rounded-xl overflow-hidden bg-surface-container border border-border-subtle shadow-xs group select-none">
+                  <div className="relative w-full h-50 sm:h-54 rounded-xl overflow-hidden bg-surface-container border border-border-subtle shadow-xs group select-none">
                     <img
                       src={imagePreviews[activePreviewIndex] || imagePreviews[0]}
                       alt="Preview"
@@ -385,10 +385,10 @@ export default function CreateListingPage() {
                       type="button"
                       aria-label="Xóa ảnh này"
                       onClick={() => removeImage(activePreviewIndex)}
-                      className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/60 hover:bg-red-600 text-white backdrop-blur-md flex items-center justify-center transition-all shadow-md active:scale-90 z-20 cursor-pointer"
+                      className="absolute top-3 right-3 w-8.5 h-8.5 rounded-full bg-black/60 hover:bg-red-600 text-white backdrop-blur-md flex items-center justify-center transition-all shadow-md active:scale-90 z-20 cursor-pointer"
                       title="Xóa ảnh này"
                     >
-                      <span className="material-symbols-outlined !text-[16px]">delete</span>
+                      <span className="material-symbols-outlined !text-[17px]">delete</span>
                     </button>
 
                     {/* Left Arrow Button */}
@@ -401,9 +401,9 @@ export default function CreateListingPage() {
                             prev > 0 ? prev - 1 : imagePreviews.length - 1
                           )
                         }
-                        className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-surface-card/85 hover:bg-surface-card text-ink-primary backdrop-blur-md shadow-md flex items-center justify-center transition-all opacity-90 hover:opacity-100 active:scale-95 z-20 cursor-pointer"
+                        className="absolute left-3 top-1/2 -translate-y-1/2 w-8.5 h-8.5 rounded-full bg-surface-card/85 hover:bg-surface-card text-ink-primary backdrop-blur-md shadow-md flex items-center justify-center transition-all opacity-90 hover:opacity-100 active:scale-95 z-20 cursor-pointer"
                       >
-                        <span className="material-symbols-outlined !text-[18px]">chevron_left</span>
+                        <span className="material-symbols-outlined !text-[20px]">chevron_left</span>
                       </button>
                     )}
 
@@ -417,14 +417,14 @@ export default function CreateListingPage() {
                             prev < imagePreviews.length - 1 ? prev + 1 : 0
                           )
                         }
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-surface-card/85 hover:bg-surface-card text-ink-primary backdrop-blur-md shadow-md flex items-center justify-center transition-all opacity-90 hover:opacity-100 active:scale-95 z-20 cursor-pointer"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 w-8.5 h-8.5 rounded-full bg-surface-card/85 hover:bg-surface-card text-ink-primary backdrop-blur-md shadow-md flex items-center justify-center transition-all opacity-90 hover:opacity-100 active:scale-95 z-20 cursor-pointer"
                       >
-                        <span className="material-symbols-outlined !text-[18px]">chevron_right</span>
+                        <span className="material-symbols-outlined !text-[20px]">chevron_right</span>
                       </button>
                     )}
 
                     {/* Counter Badge */}
-                    <div className="absolute bottom-2.5 right-2.5 bg-black/65 backdrop-blur-md text-white text-[11px] font-semibold px-2.5 py-0.5 rounded-full shadow-sm flex items-center justify-center z-10 pointer-events-none">
+                    <div className="absolute bottom-3 right-3 bg-black/65 backdrop-blur-md text-white text-xs font-semibold px-2.5 py-0.5 rounded-full shadow-sm flex items-center justify-center z-10 pointer-events-none">
                       <span>
                         {activePreviewIndex + 1}/{imagePreviews.length}
                       </span>
@@ -435,22 +435,22 @@ export default function CreateListingPage() {
                     onDragOver={handleDragOver}
                     onDragLeave={handleDragLeave}
                     onDrop={handleDrop}
-                    className={`relative w-full h-48 sm:h-52 rounded-xl border-2 border-dashed flex flex-col items-center justify-center p-4 text-center cursor-pointer transition-all ${
+                    className={`relative w-full h-54 sm:h-58 rounded-xl border-2 border-dashed flex flex-col items-center justify-center p-5 text-center cursor-pointer transition-all ${
                       isDragging
                         ? 'border-primary bg-primary/5 scale-[1.01]'
                         : 'border-border-strong hover:border-primary bg-surface-container/30 hover:bg-surface-container/60'
                     }`}
                   >
-                    <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center mb-1.5">
-                      <span className="material-symbols-outlined !text-[22px]">add_a_photo</span>
+                    <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mb-2.5">
+                      <span className="material-symbols-outlined !text-[25px]">add_a_photo</span>
                     </div>
-                    <p className="font-headline-sm text-sm font-semibold text-ink-primary mb-0.5">
+                    <p className="font-headline-sm text-[15px] font-semibold text-ink-primary mb-1">
                       Tải lên ảnh bất động sản
                     </p>
-                    <p className="font-body-sm text-xs text-ink-secondary max-w-xs mb-2">
+                    <p className="font-body-md text-xs sm:text-[13px] text-ink-secondary max-w-xs mb-3">
                       Kéo thả hoặc bấm để chọn ảnh từ thiết bị
                     </p>
-                    <span className="px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label-sm text-xs font-semibold shadow-xs hover:opacity-90 transition-opacity">
+                    <span className="px-4 py-2 rounded-full bg-primary text-on-primary font-label-md text-xs sm:text-[13px] font-semibold shadow-xs hover:opacity-90 transition-opacity">
                       Chọn ảnh từ máy
                     </span>
                     <input
@@ -470,7 +470,7 @@ export default function CreateListingPage() {
                       <div
                         key={idx}
                         onClick={() => setActivePreviewIndex(idx)}
-                        className={`relative w-14 h-14 rounded-lg overflow-hidden flex-shrink-0 border-2 transition-all cursor-pointer group ${
+                        className={`relative w-15 h-15 rounded-xl overflow-hidden flex-shrink-0 border-2 transition-all cursor-pointer group ${
                           activePreviewIndex === idx
                             ? 'border-primary ring-2 ring-primary/20 shadow-xs'
                             : 'border-transparent opacity-75 hover:opacity-100'
@@ -496,11 +496,11 @@ export default function CreateListingPage() {
                     ))}
 
                     {/* Add More Slot */}
-                    <label className="w-14 h-14 rounded-lg border-2 border-dashed border-border-strong hover:border-primary bg-surface-container/40 flex flex-col items-center justify-center cursor-pointer text-ink-secondary hover:text-primary transition-all flex-shrink-0 group">
-                      <span className="material-symbols-outlined !text-[18px] group-hover:scale-110 transition-transform">
+                    <label className="w-15 h-15 rounded-xl border-2 border-dashed border-border-strong hover:border-primary bg-surface-container/40 flex flex-col items-center justify-center cursor-pointer text-ink-secondary hover:text-primary transition-all flex-shrink-0 group">
+                      <span className="material-symbols-outlined !text-[19px] group-hover:scale-110 transition-transform">
                         add_photo_alternate
                       </span>
-                      <span className="text-[9px] font-medium">Thêm</span>
+                      <span className="text-[10px] font-medium">Thêm</span>
                       <input
                         type="file"
                         multiple
@@ -513,11 +513,11 @@ export default function CreateListingPage() {
                 )}
 
                 {/* Helpful Guidance Tips */}
-                <div className="bg-surface-container/40 rounded-xl px-3 py-2 border border-border-subtle/60 flex items-start gap-2 text-[11px] text-ink-secondary">
-                  <span className="material-symbols-outlined !text-[15px] text-accent-warm shrink-0 mt-0.5">
+                <div className="bg-surface-container/40 rounded-xl p-3 border border-border-subtle/60 flex items-start gap-2.5 text-xs text-ink-secondary">
+                  <span className="material-symbols-outlined !text-[17px] text-accent-warm shrink-0 mt-0.5">
                     lightbulb
                   </span>
-                  <div className="leading-snug">
+                  <div className="leading-relaxed">
                     <span className="font-semibold text-ink-primary">Mẹo đăng ảnh đẹp:</span> Chụp không gian đủ sáng, góc rộng phòng khách, phòng ngủ và bếp để thu hút hơn 80% người xem.
                   </div>
                 </div>
@@ -528,11 +528,11 @@ export default function CreateListingPage() {
             </div>
 
             {/* Right Column: Listing Information + Submit */}
-            <div className="lg:col-span-7 flex flex-col gap-3.5">
+            <div className="lg:col-span-7 flex flex-col gap-3">
               {/* Section 1: Basic Info */}
-              <div className="bg-surface-card rounded-2xl p-3.5 sm:p-4 border border-border-subtle shadow-sm flex flex-col gap-2.5">
-                <h2 className="font-headline-sm text-sm font-semibold text-ink-primary flex items-center gap-1.5 border-b border-border-subtle pb-2">
-                  <span className="material-symbols-outlined !text-[18px] text-accent-warm">description</span>
+              <div className="bg-surface-card rounded-2xl p-4 sm:p-4.5 border border-border-subtle shadow-sm flex flex-col gap-2.5">
+                <h2 className="font-headline-sm text-[15px] sm:text-base font-semibold text-ink-primary flex items-center gap-2 border-b border-border-subtle pb-2">
+                  <span className="material-symbols-outlined !text-[20px] text-accent-warm">description</span>
                   Thông tin chung
                 </h2>
 
@@ -546,14 +546,14 @@ export default function CreateListingPage() {
                 />
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-label-sm text-label-sm text-ink-secondary font-medium pl-1">
+                  <label className="font-label-md text-label-md text-ink-secondary font-medium pl-1">
                     Hình thức &amp; Loại bất động sản *
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <select
                       value={listingType}
                       onChange={(e) => setListingType(e.target.value)}
-                      className="h-9 bg-surface-container rounded-lg px-3 font-body-sm text-body-sm text-ink-primary border border-border-subtle focus:border-ink-primary outline-none transition-all"
+                      className="h-10 bg-surface-container rounded-xl px-3.5 font-body-md text-body-md text-ink-primary border border-border-subtle focus:border-ink-primary outline-none transition-all"
                     >
                       {listingTypes.map((t) => (
                         <option key={t.value} value={t.value}>
@@ -565,7 +565,7 @@ export default function CreateListingPage() {
                     <select
                       value={saleType}
                       onChange={(e) => setSaleType(e.target.value)}
-                      className="h-9 bg-surface-container rounded-lg px-3 font-body-sm text-body-sm text-ink-primary border border-border-subtle focus:border-ink-primary outline-none transition-all"
+                      className="h-10 bg-surface-container rounded-xl px-3.5 font-body-md text-body-md text-ink-primary border border-border-subtle focus:border-ink-primary outline-none transition-all"
                     >
                       {saleTypes.map((s) => (
                         <option key={s.value} value={s.value}>
@@ -577,7 +577,7 @@ export default function CreateListingPage() {
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-label-sm text-label-sm text-ink-secondary font-medium pl-1">
+                  <label className="font-label-md text-label-md text-ink-secondary font-medium pl-1">
                     Mô tả chi tiết
                   </label>
                   <textarea
@@ -585,30 +585,30 @@ export default function CreateListingPage() {
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Mô tả ưu điểm căn hộ, nội thất, hướng nhà, tiện ích xung quanh..."
-                    className="h-[4.25rem] w-full bg-surface-container rounded-lg px-3 py-2 font-body-sm text-body-sm text-ink-primary border border-border-subtle focus:border-ink-primary outline-none resize-none transition-all"
+                    className="h-16 w-full bg-surface-container rounded-xl px-3.5 py-2 font-body-md text-body-md text-ink-primary border border-border-subtle focus:border-ink-primary outline-none resize-none transition-all"
                   />
                 </div>
               </div>
 
               {/* Section 2: Pricing & Details */}
-              <div className="shrink-0 bg-surface-card rounded-2xl p-3 lg:p-3.5 border border-border-subtle shadow-sm flex flex-col gap-2">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-1.5">
-                  <h2 className="font-headline-sm text-sm font-semibold text-ink-primary flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-[18px] text-accent-warm">payments</span>
+              <div className="bg-surface-card rounded-2xl p-4 sm:p-4.5 border border-border-subtle shadow-sm flex flex-col gap-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-2">
+                  <h2 className="font-headline-sm text-[15px] sm:text-base font-semibold text-ink-primary flex items-center gap-2">
+                    <span className="material-symbols-outlined !text-[20px] text-accent-warm">payments</span>
                     {saleType === 'SALE' ? 'Giá bán & Thông số chi tiết' : 'Giá thuê & Thông số chi tiết'}
                   </h2>
 
                   {saleType === 'SALE' && (
                     <label
                       htmlFor="isDealable"
-                      className="flex items-center gap-1.5 font-body-sm text-xs text-ink-primary font-medium cursor-pointer select-none"
+                      className="flex items-center gap-1.5 font-body-md text-xs sm:text-[13px] text-ink-primary font-medium cursor-pointer select-none"
                     >
                       <input
                         type="checkbox"
                         id="isDealable"
                         checked={isDealable}
                         onChange={(e) => setIsDealable(e.target.checked)}
-                        className="w-3.5 h-3.5 accent-ink-primary rounded cursor-pointer"
+                        className="w-4 h-4 accent-ink-primary rounded cursor-pointer"
                       />
                       <span>Giá có thể thương lượng</span>
                     </label>
@@ -617,7 +617,7 @@ export default function CreateListingPage() {
 
                 {/* Dynamic Price Inputs based on saleType */}
                 {saleType === 'SALE' ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <CurrencyInput
                       compact
                       label="Giá bán (VNĐ) *"
@@ -638,7 +638,7 @@ export default function CreateListingPage() {
                     />
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <CurrencyInput
                       compact
                       label="Giá thuê (VNĐ/tháng) *"
@@ -662,7 +662,7 @@ export default function CreateListingPage() {
 
                 {/* Dynamic Metrics based on listingType (Hide bedrooms/bathrooms for OFFICE & LAND) */}
                 <div
-                  className={`grid gap-2 ${
+                  className={`grid gap-2.5 ${
                     listingType === 'OFFICE' || listingType === 'LAND'
                       ? 'grid-cols-1'
                       : 'grid-cols-1 sm:grid-cols-3'
@@ -701,21 +701,21 @@ export default function CreateListingPage() {
               </div>
 
               {/* Section 3: Location (3 selects side-by-side on 1 row) */}
-              <div className="shrink-0 bg-surface-card rounded-2xl p-3 lg:p-3.5 border border-border-subtle shadow-sm flex flex-col gap-2">
-                <h2 className="font-headline-sm text-sm font-semibold text-ink-primary flex items-center gap-1.5 border-b border-border-subtle pb-1.5">
-                  <span className="material-symbols-outlined text-[18px] text-accent-warm">location_on</span>
+              <div className="bg-surface-card rounded-2xl p-4 sm:p-4.5 border border-border-subtle shadow-sm flex flex-col gap-2.5">
+                <h2 className="font-headline-sm text-[15px] sm:text-base font-semibold text-ink-primary flex items-center gap-2 border-b border-border-subtle pb-2">
+                  <span className="material-symbols-outlined !text-[20px] text-accent-warm">location_on</span>
                   Vị trí bất động sản
                 </h2>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <div className="flex flex-col gap-1">
-                    <label className="font-label-sm text-label-sm text-ink-secondary font-medium pl-1">
+                    <label className="font-label-md text-label-md text-ink-secondary font-medium pl-1">
                       Tỉnh / Thành phố *
                     </label>
                     <select
                       value={selectedCityId}
                       onChange={(e) => setSelectedCityId(e.target.value)}
-                      className="w-full h-9 bg-surface-container rounded-lg px-2.5 font-body-sm text-body-sm text-ink-primary border border-border-subtle focus:border-ink-primary outline-none transition-all"
+                      className="w-full h-10 bg-surface-container rounded-xl px-3 font-body-md text-body-md text-ink-primary border border-border-subtle focus:border-ink-primary outline-none transition-all"
                       required
                     >
                       {cities.map((city) => (
@@ -727,14 +727,14 @@ export default function CreateListingPage() {
                   </div>
 
                   <div className="flex flex-col gap-1">
-                    <label className="font-label-sm text-label-sm text-ink-secondary font-medium pl-1">
+                    <label className="font-label-md text-label-md text-ink-secondary font-medium pl-1">
                       Quận / Huyện
                     </label>
                     <select
                       value={selectedDistrictId}
                       onChange={(e) => setSelectedDistrictId(e.target.value)}
                       disabled={districts.length === 0}
-                      className="w-full h-9 bg-surface-container rounded-lg px-2.5 font-body-sm text-body-sm text-ink-primary border border-border-subtle focus:border-ink-primary outline-none disabled:opacity-50 transition-all"
+                      className="w-full h-10 bg-surface-container rounded-xl px-3 font-body-md text-body-md text-ink-primary border border-border-subtle focus:border-ink-primary outline-none disabled:opacity-50 transition-all"
                     >
                       <option value="">-- Chọn Quận/Huyện --</option>
                       {districts.map((d) => (
@@ -746,14 +746,14 @@ export default function CreateListingPage() {
                   </div>
 
                   <div className="flex flex-col gap-1">
-                    <label className="font-label-sm text-label-sm text-ink-secondary font-medium pl-1">
+                    <label className="font-label-md text-label-md text-ink-secondary font-medium pl-1">
                       Phường / Xã
                     </label>
                     <select
                       value={selectedWardId}
                       onChange={(e) => setSelectedWardId(e.target.value)}
                       disabled={wards.length === 0}
-                      className="w-full h-9 bg-surface-container rounded-lg px-2.5 font-body-sm text-body-sm text-ink-primary border border-border-subtle focus:border-ink-primary outline-none disabled:opacity-50 transition-all"
+                      className="w-full h-10 bg-surface-container rounded-xl px-3 font-body-md text-body-md text-ink-primary border border-border-subtle focus:border-ink-primary outline-none disabled:opacity-50 transition-all"
                     >
                       <option value="">-- Chọn Phường/Xã --</option>
                       {wards.map((w) => (
@@ -774,7 +774,7 @@ export default function CreateListingPage() {
                 type="submit"
                 variant="primary"
                 fullWidth
-                className="shrink-0 h-10 text-sm font-semibold shadow-md hover:shadow-lg active:scale-[0.99] transition-all cursor-pointer"
+                className="h-11 text-[15px] sm:text-base font-semibold shadow-md hover:shadow-lg active:scale-[0.99] transition-all cursor-pointer"
                 disabled={submitting}
               >
                 {submitting ? 'Đang đăng tin...' : 'Đăng tin ngay'}

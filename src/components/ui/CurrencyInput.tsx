@@ -185,18 +185,18 @@ export const CurrencyInput: React.FC<CurrencyInputProps> = ({
       {(label || (compact && wordsValue)) && (
         <div className="flex items-center justify-between gap-2 pl-1">
           {label && (
-            <label htmlFor={id} className="font-label-sm text-label-sm text-ink-secondary font-medium shrink-0">
+            <label htmlFor={id} className={`${compact ? 'font-label-md text-label-md' : 'font-label-sm text-label-sm'} text-ink-secondary font-medium shrink-0`}>
               {label}
             </label>
           )}
           {compact && wordsValue && (
-            <span className="font-label-sm text-[11px] font-semibold text-accent-warm truncate">
+            <span className="font-label-sm text-xs font-semibold text-accent-warm truncate">
               ≈ {wordsValue}
             </span>
           )}
         </div>
       )}
-      <div className="relative flex items-center bg-surface-parchment rounded-lg shadow-sm border border-transparent focus-within:border-ink-primary/20 transition-all">
+      <div className="relative flex items-center bg-surface-parchment rounded-xl shadow-sm border border-transparent focus-within:border-ink-primary/20 transition-all">
         {icon && (
           <span className="material-symbols-outlined absolute left-3 text-ink-secondary text-[20px] pointer-events-none">
             {icon}
@@ -215,8 +215,8 @@ export const CurrencyInput: React.FC<CurrencyInputProps> = ({
           placeholder={placeholder}
           required={required}
           disabled={disabled}
-          className={`w-full bg-transparent text-ink-primary placeholder:text-ink-quaternary focus:outline-none focus:bg-surface-card rounded-lg transition-colors ${compact ? 'h-9 font-body-sm text-body-sm' : 'h-11 font-body-md text-body-md'
-            } ${icon ? 'pl-10' : 'pl-3'} ${suffix ? 'pr-8' : 'pr-3'}`}
+          className={`w-full bg-transparent font-body-md text-body-md text-ink-primary placeholder:text-ink-quaternary focus:outline-none focus:bg-surface-card rounded-xl transition-colors ${compact ? 'h-10' : 'h-11'
+            } ${icon ? 'pl-10' : 'pl-3.5'} ${suffix ? 'pr-9' : 'pr-3.5'}`}
         />
         {suffix && (
           <span className="absolute right-3 text-ink-secondary/70 font-medium text-sm pointer-events-none select-none">
