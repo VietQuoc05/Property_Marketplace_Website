@@ -51,6 +51,7 @@ export interface CurrencyInputProps {
   suffix?: string;
   wordsSuffix?: string;
   showWordsBadge?: boolean;
+  compact?: boolean;
   id?: string;
   name?: string;
 }
@@ -67,6 +68,7 @@ export const CurrencyInput: React.FC<CurrencyInputProps> = ({
   suffix = '₫',
   wordsSuffix = 'VNĐ',
   showWordsBadge = true,
+  compact = false,
   id,
   name,
 }) => {
@@ -180,10 +182,19 @@ export const CurrencyInput: React.FC<CurrencyInputProps> = ({
 
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
-      {label && (
-        <label htmlFor={id} className="font-label-sm text-label-sm text-ink-secondary font-medium pl-1">
-          {label}
-        </label>
+      {(label || (compact && wordsValue)) && (
+        <div className="flex items-center justify-between gap-2 pl-1">
+          {label && (
+            <label htmlFor={id} className="font-label-sm text-label-sm text-ink-secondary font-medium shrink-0">
+              {label}
+            </label>
+          )}
+          {compact && wordsValue && (
+            <span className="font-label-sm text-[11px] font-semibold text-accent-warm truncate">
+              ≈ {wordsValue}
+            </span>
+          )}
+        </div>
       )}
       <div className="relative flex items-center bg-surface-parchment rounded-lg shadow-sm border border-transparent focus-within:border-ink-primary/20 transition-all">
         {icon && (
@@ -204,9 +215,8 @@ export const CurrencyInput: React.FC<CurrencyInputProps> = ({
           placeholder={placeholder}
           required={required}
           disabled={disabled}
-          className={`w-full h-11 bg-transparent font-body-md text-body-md text-ink-primary placeholder:text-ink-quaternary focus:outline-none focus:bg-surface-card rounded-lg transition-colors ${
-            icon ? 'pl-10' : 'pl-3.5'
-          } ${suffix ? 'pr-9' : 'pr-3.5'}`}
+          className={`w-full bg-transparent text-ink-primary placeholder:text-ink-quaternary focus:outline-none focus:bg-surface-card rounded-lg transition-colors ${compact ? 'h-9 font-body-sm text-body-sm' : 'h-11 font-body-md text-body-md'
+            } ${icon ? 'pl-10' : 'pl-3'} ${suffix ? 'pr-8' : 'pr-3'}`}
         />
         {suffix && (
           <span className="absolute right-3 text-ink-secondary/70 font-medium text-sm pointer-events-none select-none">
@@ -215,7 +225,7 @@ export const CurrencyInput: React.FC<CurrencyInputProps> = ({
         )}
       </div>
 
-      {wordsValue && (
+      {!compact && wordsValue && (
         <div className="flex items-center gap-1.5 px-2.5 py-1 mt-0.5 rounded-lg bg-accent-warm/10 text-accent-warm font-label-sm text-[12px] font-medium border border-accent-warm/15 transition-all">
           <span className="material-symbols-outlined text-[15px]">payments</span>
           <span>≈ {wordsValue}</span>
