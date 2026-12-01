@@ -2236,7 +2236,11 @@ function MessagesContent() {
                             {/* Attached Listing Card */}
                             {msg.listing && (
                               <div
-                                onClick={() => router.push(`/listings/${msg.listing!.id}`)}
+                                onClick={() => {
+                                  if (typeof window !== 'undefined') {
+                                    window.open(`/listings/${msg.listing!.id}`, '_blank', 'noopener,noreferrer');
+                                  }
+                                }}
                                 className={`mb-2 w-full max-w-sm rounded-2xl overflow-hidden border transition-all cursor-pointer group shadow-xs hover:shadow-md ${
                                   isMe
                                     ? 'bg-surface-card border-border-subtle/80 hover:border-primary'
@@ -2429,14 +2433,8 @@ function MessagesContent() {
                                       <a
                                         key={partIdx}
                                         href={internalListingId ? `/listings/${internalListingId}` : part}
-                                        onClick={(e) => {
-                                          if (internalListingId) {
-                                            e.preventDefault();
-                                            router.push(`/listings/${internalListingId}`);
-                                          }
-                                        }}
-                                        target={internalListingId ? undefined : '_blank'}
-                                        rel={internalListingId ? undefined : 'noopener noreferrer'}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
                                         className="underline underline-offset-2 hover:opacity-80 break-all"
                                       >
                                         {part}
@@ -2480,7 +2478,14 @@ function MessagesContent() {
               <div className="max-w-2xl w-full mx-auto flex flex-col gap-2">
                 {/* Pending Attached Listing Preview */}
                 {pendingListing && (
-                  <div className="flex items-center gap-3 p-2.5 bg-surface-card rounded-2xl border border-primary/40 shadow-xs relative animate-in fade-in duration-200">
+                  <div
+                    onClick={() => {
+                      if (typeof window !== 'undefined') {
+                        window.open(`/listings/${pendingListing.id}`, '_blank', 'noopener,noreferrer');
+                      }
+                    }}
+                    className="flex items-center gap-3 p-2.5 bg-surface-card rounded-2xl border border-primary/40 hover:border-primary shadow-xs relative animate-in fade-in duration-200 cursor-pointer transition-colors"
+                  >
                     <div className="w-15 h-15 sm:w-16 sm:h-16 rounded-xl overflow-hidden bg-surface-container flex-shrink-0 relative">
                       {pendingListing.imageUrl ? (
                         <img
@@ -2515,7 +2520,8 @@ function MessagesContent() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => {
+                      onClick={(e) => {
+                        e.stopPropagation();
                         if (pendingListing.fromPastedUrl) {
                           setDismissedUrlListingId(pendingListing.id);
                         }

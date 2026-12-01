@@ -279,7 +279,11 @@ export default function MyListingsPage() {
                       </div>
                     ) : null
                   }
-                  onClick={(id) => router.push(`/listings/${id}`)}
+                  onClick={(id) => {
+                    if (typeof window !== 'undefined') {
+                      window.open(`/listings/${id}`, '_blank', 'noopener,noreferrer');
+                    }
+                  }}
                   onHostClick={(hId) => {
                     router.push(`/profile/${hId}`);
                   }}

@@ -183,7 +183,11 @@ export default function FavoritesPage() {
                     compact={true}
                     isFavorite={true}
                     onFavoriteToggle={() => handleRemoveFavorite(item.id)}
-                    onClick={(id) => router.push(`/listings/${id}`)}
+                    onClick={(id) => {
+                      if (typeof window !== 'undefined') {
+                        window.open(`/listings/${id}`, '_blank', 'noopener,noreferrer');
+                      }
+                    }}
                     onHostClick={(hId) => {
                       router.push(`/profile/${hId}`);
                     }}

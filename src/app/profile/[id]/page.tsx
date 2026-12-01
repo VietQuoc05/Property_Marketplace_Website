@@ -371,7 +371,11 @@ export default function UserProfilePage() {
                     compact={true}
                     isFavorite={favoriteIds.has(item.id)}
                     onFavoriteToggle={() => handleFavoriteToggle(item.id)}
-                    onClick={(id) => router.push(`/listings/${id}`)}
+                    onClick={(id) => {
+                      if (typeof window !== 'undefined') {
+                        window.open(`/listings/${id}`, '_blank', 'noopener,noreferrer');
+                      }
+                    }}
                     onHostClick={(hId) => {
                       if (hId !== userId) router.push(`/profile/${hId}`);
                     }}

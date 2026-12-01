@@ -203,6 +203,8 @@ export const ListingCard: React.FC<ListingCardProps> = ({
   const handleCardClick = () => {
     if (onClick) {
       onClick(id);
+    } else if (typeof window !== 'undefined') {
+      window.open(`/listings/${id}`, '_blank', 'noopener,noreferrer');
     } else {
       router.push(`/listings/${id}`);
     }
