@@ -470,7 +470,6 @@ function MessagesContent() {
       if (dismissedUrlListingId) {
         setDismissedUrlListingId(null);
       }
-      setPendingListing((prev) => (prev?.fromPastedUrl ? null : prev));
       return;
     }
 
