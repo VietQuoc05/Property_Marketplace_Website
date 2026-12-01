@@ -48,6 +48,16 @@ interface MessageListing {
   imageUrl?: string | null;
   address?: string | null;
   ownerId?: string | null;
+  fromPastedUrl?: boolean;
+}
+
+function extractListingIdFromText(text: string): string | null {
+  if (!text) return null;
+  const match = text.match(/(?:https?:\/\/[^\s/]+)?\/listings\/([a-zA-Z0-9-]+)(?:[/?#][^\s]*)?/i);
+  if (!match || !match[1]) return null;
+  const candidate = match[1];
+  if (/^(interested|my-listings|create)$/i.test(candidate)) return null;
+  return candidate;
 }
 
 interface MessageForumPost {
@@ -390,6 +400,9 @@ function MessagesContent() {
   const [selectedAttachments, setSelectedAttachments] = useState<PendingAttachment[]>([]);
   const [pendingListing, setPendingListing] = useState<MessageListing | null>(null);
   const [pendingForumPost, setPendingForumPost] = useState<MessageForumPost | null>(null);
+  const [dismissedUrlListingId, setDismissedUrlListingId] = useState<string | null>(null);
+  const pendingListingIdRef = useRef<string | null>(null);
+  pendingListingIdRef.current = pendingListing?.id || null;
   const [typingUserIds, setTypingUserIds] = useState<Set<string>>(new Set());
   const typingTimeoutsRef = useRef<{ [userId: string]: NodeJS.Timeout }>({});
   const localTypingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -449,6 +462,80 @@ function MessagesContent() {
     };
   }, [targetListingId, targetUserId, apiUrl]);
 
+  // Auto-detect listing URL pasted or typed into chat input and load preview
+  useEffect(() => {
+    const detectedId = extractListingIdFromText(inputText);
+
+    if (!detectedId) {
+      if (dismissedUrlListingId) {
+        setDismissedUrlListingId(null);
+      }
+      setPendingListing((prev) => (prev?.fromPastedUrl ? null : prev));
+      return;
+    }
+
+    if (dismissedUrlListingId && detectedId !== dismissedUrlListingId) {
+      setDismissedUrlListingId(null);
+    }
+
+    if (detectedId === dismissedUrlListingId || pendingListingIdRef.current === detectedId) {
+      return;
+    }
+
+    let isCancelled = false;
+
+    async function loadDetectedListing() {
+      try {
+        const res = await fetch(`${apiUrl}/listings/${detectedId}`);
+        if (!res.ok || isCancelled) return;
+        const data = await res.json();
+        if (!data?.id || isCancelled) return;
+
+        const addr =
+          [data.ward?.name, data.district?.name, data.city?.name]
+            .filter(Boolean)
+            .join(', ') ||
+          data.address ||
+          '';
+
+        const rawImg =
+          data.images?.[0]?.imageUrl ||
+          data.images?.[0]?.url ||
+          (typeof data.images?.[0] === 'string' ? data.images?.[0] : null);
+        const img = rawImg
+          ? rawImg.startsWith('http')
+            ? rawImg
+            : `${apiUrl}${rawImg}`
+          : null;
+
+        setPendingListing((prev) => {
+          if (prev?.id === data.id) return prev;
+          return {
+            id: data.id,
+            title: data.title,
+            listingType: data.listingType,
+            saleType: data.saleType,
+            size: data.size ? Number(data.size) : null,
+            monthlyRent: data.monthlyRent ? Number(data.monthlyRent) : null,
+            salePrice: data.salePrice ? Number(data.salePrice) : null,
+            imageUrl: img,
+            address: addr,
+            ownerId: null,
+            fromPastedUrl: true,
+          };
+        });
+      } catch {
+        // Ignore invalid or unreachable listing URLs
+      }
+    }
+
+    loadDetectedListing();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [inputText, apiUrl, dismissedUrlListingId]);
+
   // Fetch Attached Forum Post details if forumPostId is in URL
   useEffect(() => {
     if (!targetForumPostId) {
@@ -498,6 +585,7 @@ function MessagesContent() {
   const clearPendingAttachments = () => {
     setPendingListing(null);
     setPendingForumPost(null);
+    setDismissedUrlListingId(null);
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
       let changed = false;
@@ -1381,8 +1469,9 @@ function MessagesContent() {
 
     const contentToSend = inputText.trim();
     const attachmentsToSend = [...selectedAttachments];
-    const listingToSend = pendingListing;
+    let listingToSend = pendingListing;
     const forumPostToSend = pendingForumPost;
+    const currentDismissedId = dismissedUrlListingId;
 
     // Clear typing indicator for current user
     const socket = getSocket();
@@ -1398,9 +1487,28 @@ function MessagesContent() {
     setSelectedAttachments([]);
     setPendingListing(null);
     setPendingForumPost(null);
+    setDismissedUrlListingId(null);
     setIsSending(true);
 
     try {
+      // If user pasted a listing URL and sent immediately before preview finished loading, verify and attach it
+      if (!listingToSend) {
+        const detectedId = extractListingIdFromText(contentToSend);
+        if (detectedId && detectedId !== currentDismissedId) {
+          try {
+            const checkRes = await fetch(`${apiUrl}/listings/${detectedId}`);
+            if (checkRes.ok) {
+              const checkData = await checkRes.json();
+              if (checkData?.id) {
+                listingToSend = { id: checkData.id, title: checkData.title || '' };
+              }
+            }
+          } catch {
+            // Proceed without listing attachment if lookup fails
+          }
+        }
+      }
+
       let res: Response;
       if (attachmentsToSend.length > 0) {
         const formData = new FormData();
@@ -2315,7 +2423,29 @@ function MessagesContent() {
                                     : 'bg-surface-card text-ink-primary rounded-tl-xs border border-border-subtle'
                                 }`}
                               >
-                                {msg.content}
+                                {msg.content.split(/(https?:\/\/[^\s]+)/g).map((part, partIdx) => {
+                                  if (/^https?:\/\/[^\s]+$/i.test(part)) {
+                                    const internalListingId = extractListingIdFromText(part);
+                                    return (
+                                      <a
+                                        key={partIdx}
+                                        href={internalListingId ? `/listings/${internalListingId}` : part}
+                                        onClick={(e) => {
+                                          if (internalListingId) {
+                                            e.preventDefault();
+                                            router.push(`/listings/${internalListingId}`);
+                                          }
+                                        }}
+                                        target={internalListingId ? undefined : '_blank'}
+                                        rel={internalListingId ? undefined : 'noopener noreferrer'}
+                                        className="underline underline-offset-2 hover:opacity-80 break-all"
+                                      >
+                                        {part}
+                                      </a>
+                                    );
+                                  }
+                                  return <React.Fragment key={partIdx}>{part}</React.Fragment>;
+                                })}
                               </div>
                             )}
 
@@ -2387,6 +2517,9 @@ function MessagesContent() {
                     <button
                       type="button"
                       onClick={() => {
+                        if (pendingListing.fromPastedUrl) {
+                          setDismissedUrlListingId(pendingListing.id);
+                        }
                         setPendingListing(null);
                         if (typeof window !== 'undefined') {
                           const url = new URL(window.location.href);
@@ -2568,7 +2701,7 @@ function MessagesContent() {
                   {/* Send button */}
                   <button
                     type="submit"
-                    disabled={(!inputText.trim() && selectedAttachments.length === 0) || isSending}
+                    disabled={(!inputText.trim() && selectedAttachments.length === 0 && !pendingListing && !pendingForumPost) || isSending}
                     className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center disabled:opacity-40 transition-all shadow-xs active:scale-95 flex-shrink-0"
                   >
                     {isSending ? (

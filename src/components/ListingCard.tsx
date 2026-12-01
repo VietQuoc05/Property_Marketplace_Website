@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { ShareListingModal } from './ShareListingModal';
 
 export interface ListingCardProps {
   id: string;
@@ -154,7 +155,7 @@ export const ListingCard: React.FC<ListingCardProps> = ({
 }) => {
   const router = useRouter();
   const [favorite, setFavorite] = useState(initialFavorite);
-  const [copied, setCopied] = useState(false);
+  const [isShareOpen, setIsShareOpen] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
   useEffect(() => {
@@ -166,9 +167,9 @@ export const ListingCard: React.FC<ListingCardProps> = ({
   const totalImages = images && images.length > 0 ? images.length : 0;
   const safeIndex = totalImages > 0 ? ((currentImageIndex % totalImages) + totalImages) % totalImages : 0;
 
-  const displayImage = totalImages > 0
-    ? images[safeIndex]
-    : 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?q=80&w=800&auto=format&fit=crop';
+  const fallbackImage = 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?q=80&w=800&auto=format&fit=crop';
+  const displayImage = totalImages > 0 ? images[safeIndex] : fallbackImage;
+  const primaryImage = totalImages > 0 ? images[0] : fallbackImage;
 
   const handlePrevImage = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -193,25 +194,10 @@ export const ListingCard: React.FC<ListingCardProps> = ({
     }
   };
 
-  const handleShare = async (e: React.MouseEvent) => {
+  const handleShare = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (typeof window === 'undefined') return;
-    const shareUrl = `${window.location.origin}/listings/${id}`;
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      const textarea = document.createElement('textarea');
-      textarea.value = shareUrl;
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textarea);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
+    setIsShareOpen(true);
   };
 
   const handleCardClick = () => {
@@ -392,39 +378,21 @@ export const ListingCard: React.FC<ListingCardProps> = ({
               <button
                 type="button"
                 aria-label="Chia sẻ tin đăng"
-                title={copied ? 'Đã sao chép liên kết!' : 'Chia sẻ tin đăng'}
+                title="Chia sẻ tin đăng"
                 onClick={handleShare}
-                className={`w-8 h-8 xl:w-9 xl:h-9 rounded-full flex items-center justify-center transition-all active:scale-90 border cursor-pointer ${
-                  copied
-                    ? 'text-emerald-600 bg-emerald-500/10 border-emerald-500/30'
-                    : 'text-ink-secondary hover:text-ink-primary bg-surface-container/70 hover:bg-surface-container border-border-subtle/60'
-                }`}
+                className="w-8 h-8 xl:w-9 xl:h-9 rounded-full flex items-center justify-center transition-all active:scale-90 border cursor-pointer text-ink-secondary hover:text-ink-primary bg-surface-container/70 hover:bg-surface-container border-border-subtle/60"
               >
-                {copied ? (
-                  <svg
-                    className="w-4 h-4 xl:w-[1.0625rem] xl:h-[1.0625rem]"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                ) : (
-                  <svg
-                    className="w-4 h-4 xl:w-[1.0625rem] xl:h-[1.0625rem]"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.1"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M21 11.5L13.5 4v4.5C6.5 9.5 3.5 14 3 20c2.5-3.5 6-5.1 10.5-5.1V19.5L21 11.5z" />
-                  </svg>
-                )}
+                <svg
+                  className="w-4 h-4 xl:w-[1.0625rem] xl:h-[1.0625rem]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.1"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M21 11.5L13.5 4v4.5C6.5 9.5 3.5 14 3 20c2.5-3.5 6-5.1 10.5-5.1V19.5L21 11.5z" />
+                </svg>
               </button>
             </div>
           </div>
@@ -442,6 +410,14 @@ export const ListingCard: React.FC<ListingCardProps> = ({
             </div>
           )}
         </div>
+
+        <ShareListingModal
+          isOpen={isShareOpen}
+          onClose={() => setIsShareOpen(false)}
+          listingId={id}
+          title={title}
+          imageUrl={primaryImage}
+        />
       </article>
     );
   }
@@ -483,27 +459,49 @@ export const ListingCard: React.FC<ListingCardProps> = ({
           )}
         </div>
 
-        {/* Favorite / Bookmark Button (Top Right) */}
-        <button
-          type="button"
-          aria-label={favorite ? "Bỏ lưu tin" : "Lưu tin đăng"}
-          onClick={handleFavorite}
-          className={`absolute top-3.5 right-3.5 w-10 h-10 rounded-full bg-surface-card/95 hover:bg-surface-card backdrop-blur-md flex items-center justify-center transition-all shadow-md z-20 active:scale-90 border border-border-subtle/50 hover:scale-105 ${
-            favorite ? 'text-amber-500' : 'text-ink-primary hover:text-amber-500'
-          }`}
-        >
-          <svg
-            className={`w-5 h-5 transition-transform duration-150 ${favorite ? 'scale-105' : ''}`}
-            viewBox="0 0 24 24"
-            fill={favorite ? 'currentColor' : 'none'}
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+        {/* Favorite & Share Buttons (Top Right) */}
+        <div className="absolute top-3.5 right-3.5 flex items-center gap-2 z-20">
+          <button
+            type="button"
+            aria-label={favorite ? "Bỏ lưu tin" : "Lưu tin đăng"}
+            onClick={handleFavorite}
+            className={`w-10 h-10 rounded-full bg-surface-card/95 hover:bg-surface-card backdrop-blur-md flex items-center justify-center transition-all shadow-md active:scale-90 border border-border-subtle/50 hover:scale-105 cursor-pointer ${
+              favorite ? 'text-amber-500' : 'text-ink-primary hover:text-amber-500'
+            }`}
           >
-            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-          </svg>
-        </button>
+            <svg
+              className={`w-5 h-5 transition-transform duration-150 ${favorite ? 'scale-105' : ''}`}
+              viewBox="0 0 24 24"
+              fill={favorite ? 'currentColor' : 'none'}
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            aria-label="Chia sẻ tin đăng"
+            title="Chia sẻ tin đăng"
+            onClick={handleShare}
+            className="w-10 h-10 rounded-full bg-surface-card/95 hover:bg-surface-card backdrop-blur-md flex items-center justify-center transition-all shadow-md active:scale-90 border border-border-subtle/50 hover:scale-105 text-ink-primary cursor-pointer"
+          >
+            <svg
+              className="w-5 h-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M21 11.5L13.5 4v4.5C6.5 9.5 3.5 14 3 20c2.5-3.5 6-5.1 10.5-5.1V19.5L21 11.5z" />
+            </svg>
+          </button>
+        </div>
 
         {/* Left Arrow Button (Center Left) */}
         {totalImages > 1 && (
@@ -664,6 +662,14 @@ export const ListingCard: React.FC<ListingCardProps> = ({
           </div>
         )}
       </div>
+
+      <ShareListingModal
+        isOpen={isShareOpen}
+        onClose={() => setIsShareOpen(false)}
+        listingId={id}
+        title={title}
+        imageUrl={primaryImage}
+      />
     </article>
   );
 };

@@ -318,13 +318,13 @@ export const SidebarNavigation: React.FC = () => {
             );
             })()}
 
-            {/* Diễn đàn */}
+            {/* Nhu cầu */}
             {(() => {
               const isActive = pathname?.startsWith('/forum');
               return (
                 <Link
                   href="/forum"
-                  title="Diễn đàn"
+                  title="Nhu cầu"
                   className={`flex items-center justify-center md:justify-start gap-3.5 px-3 py-2.5 rounded-xl transition-all duration-150 group ${isActive
                       ? 'font-bold text-ink-primary bg-surface-container/60'
                       : 'font-medium text-ink-primary hover:bg-surface-container/50'
@@ -344,7 +344,7 @@ export const SidebarNavigation: React.FC = () => {
                     </svg>
                   </div>
                   <span className={`hidden md:inline-block text-[0.9375rem] leading-none ${isActive ? 'font-bold' : 'font-medium'}`}>
-                    Diễn đàn
+                    Nhu cầu
                   </span>
                 </Link>
               );

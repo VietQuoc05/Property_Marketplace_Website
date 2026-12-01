@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { formatVietnamesePrice, formatRelativeTime } from '@/components/ListingCard';
+import { ShareListingModal } from '@/components/ShareListingModal';
 import { ListingDetailSkeleton } from '@/components/ui/Skeleton';
 
 interface ListingDetail {
@@ -66,6 +67,7 @@ export default function ListingDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
@@ -252,7 +254,7 @@ export default function ListingDetailPage() {
         return;
       }
 
-      if (totalImages <= 1 || showDeleteModal) return;
+      if (totalImages <= 1 || showDeleteModal || showShareModal) return;
 
       if (e.key === 'ArrowLeft' || e.key === '<' || e.key === ',') {
         e.preventDefault();
@@ -267,7 +269,7 @@ export default function ListingDetailPage() {
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [totalImages, showDeleteModal]);
+  }, [totalImages, showDeleteModal, showShareModal]);
 
   // Update browser tab title to match the listing title
   useEffect(() => {
@@ -609,6 +611,7 @@ export default function ListingDetailPage() {
                       <>
                         <button
                           type="button"
+                          onClick={() => setShowShareModal(true)}
                           className="w-full h-11 rounded-full bg-primary text-on-primary font-label-md text-sm font-semibold flex items-center justify-center gap-2 shadow-sm hover:opacity-90 transition-opacity cursor-pointer"
                         >
                           <svg
@@ -676,6 +679,7 @@ export default function ListingDetailPage() {
 
                           <button
                             type="button"
+                            onClick={() => setShowShareModal(true)}
                             className="flex-1 h-11 rounded-full bg-primary text-on-primary font-label-md text-sm font-semibold flex items-center justify-center gap-2 shadow-sm hover:opacity-90 transition-opacity cursor-pointer"
                           >
                             <svg
@@ -704,16 +708,36 @@ export default function ListingDetailPage() {
 
       {/* Floating Bottom Action Bar on Mobile/Tablet */}
       <footer className="lg:hidden fixed bottom-0 left-16 md:left-52 right-0 z-30 bg-surface-parchment/95 backdrop-blur-xl border-t border-border-subtle py-2.5 px-4 shadow-[0_-4px_16px_rgba(0,0,0,0.05)]">
-        <div className="max-w-xl mx-auto flex items-center gap-3">
+        <div className="max-w-xl mx-auto flex items-center gap-2.5">
           {isOwner ? (
-            <button
-              type="button"
-              onClick={() => setShowDeleteModal(true)}
-              className="flex-1 h-11 rounded-full bg-red-600 hover:bg-red-700 text-white font-label-md text-label-md font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[20px]">delete</span>
-              Gỡ bài đăng
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => setShowShareModal(true)}
+                className="flex-1 h-11 rounded-full bg-primary text-on-primary font-label-md text-label-md font-semibold flex items-center justify-center gap-2 shadow-sm hover:opacity-90 transition-opacity cursor-pointer"
+              >
+                <svg
+                  className="w-5 h-5 shrink-0"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M21 11.5L13.5 4v4.5C6.5 9.5 3.5 14 3 20c2.5-3.5 6-5.1 10.5-5.1V19.5L21 11.5z" />
+                </svg>
+                Chia sẻ
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowDeleteModal(true)}
+                className="flex-1 h-11 rounded-full bg-red-600 hover:bg-red-700 text-white font-label-md text-label-md font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[20px]">delete</span>
+                Gỡ bài đăng
+              </button>
+            </>
           ) : (
             <>
               {host?.phone ? (
@@ -737,10 +761,38 @@ export default function ListingDetailPage() {
                 <span className="material-symbols-outlined text-[20px]">chat</span>
                 Liên hệ ngay
               </button>
+
+              <button
+                type="button"
+                aria-label="Chia sẻ tin này"
+                onClick={() => setShowShareModal(true)}
+                className="w-11 h-11 shrink-0 rounded-full bg-surface-card border border-border-strong text-ink-primary flex items-center justify-center hover:bg-surface-container transition-colors cursor-pointer"
+              >
+                <svg
+                  className="w-5 h-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.1"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M21 11.5L13.5 4v4.5C6.5 9.5 3.5 14 3 20c2.5-3.5 6-5.1 10.5-5.1V19.5L21 11.5z" />
+                </svg>
+              </button>
             </>
           )}
         </div>
       </footer>
+
+      {/* Share Listing Modal */}
+      <ShareListingModal
+        isOpen={showShareModal}
+        onClose={() => setShowShareModal(false)}
+        listingId={listing.id}
+        title={listing.title}
+        imageUrl={imageList[0] || mainDisplayImage}
+      />
 
       {/* Confirmation Modal for Deleting Listing */}
       {showDeleteModal && (
