@@ -132,13 +132,18 @@ export const ShareListingModal: React.FC<ShareListingModalProps> = ({
     }
 
     if (platformId === 'zalo') {
-      const zaloShareUrl = `https://zalo.me/share?url=${encodeURIComponent(targetUrl)}`;
-      const isMobile =
-        typeof navigator !== 'undefined' &&
-        /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      const payloadBytes = new TextEncoder().encode(JSON.stringify({ url: targetUrl }));
+      const base64Payload = window.btoa(String.fromCharCode(...payloadBytes));
+      const zaloWebShareUrl = `https://sp.zalo.me/share?d=${encodeURIComponent(base64Payload)}`;
 
-      if (isMobile) {
-        window.open(zaloShareUrl, '_blank', 'noopener,noreferrer');
+      const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+      if (/Android/i.test(ua)) {
+        window.location.href = `intent://zaloapp.com/#Intent;action=android.intent.action.SEND;type=text/plain;S.android.intent.extra.SUBJECT=;S.android.intent.extra.TEXT=${encodeURIComponent(targetUrl)};B.hidePostFeed=false;B.backToSource=true;S.browser_fallback_url=${encodeURIComponent(zaloWebShareUrl)};end`;
+        return;
+      }
+
+      if (/iPhone|iPad|iPod/i.test(ua)) {
+        window.location.href = `zaloshareext://shareext?url=${encodeURIComponent(targetUrl)}&type=8&version=1`;
         return;
       }
 
@@ -148,7 +153,7 @@ export const ShareListingModal: React.FC<ShareListingModalProps> = ({
       const top = Math.max(0, Math.round(window.screenY + (window.outerHeight - height) / 2));
 
       window.open(
-        zaloShareUrl,
+        zaloWebShareUrl,
         'ZaloShare',
         `width=${width},height=${height},left=${left},top=${top},toolbar=0,status=0,menubar=0,scrollbars=1,resizable=1`
       );
