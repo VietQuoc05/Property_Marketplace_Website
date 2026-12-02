@@ -117,10 +117,35 @@ export const ShareListingModal: React.FC<ShareListingModalProps> = ({
   };
 
   const handlePlatformShare = (platformId: string) => {
+    const targetUrl = getPublicShareUrl();
+
     if (platformId === 'facebook') {
-      const targetUrl = getPublicShareUrl();
       const fbSharerUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(targetUrl)}`;
       window.open(fbSharerUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    if (platformId === 'messenger') {
+      const isMobile =
+        typeof navigator !== 'undefined' &&
+        /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+      if (isMobile) {
+        window.location.href = `fb-messenger://share/?link=${encodeURIComponent(targetUrl)}`;
+        return;
+      }
+
+      const messengerShareUrl = `https://www.facebook.com/share_as_message/?link=${encodeURIComponent(targetUrl)}`;
+      const width = 660;
+      const height = 760;
+      const left = Math.max(0, Math.round(window.screenX + (window.outerWidth - width) / 2));
+      const top = Math.max(0, Math.round(window.screenY + (window.outerHeight - height) / 2));
+
+      window.open(
+        messengerShareUrl,
+        'MessengerShare',
+        `width=${width},height=${height},left=${left},top=${top},toolbar=0,status=0,menubar=0,scrollbars=1,resizable=1`
+      );
     }
   };
 
