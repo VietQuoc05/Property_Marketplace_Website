@@ -128,6 +128,30 @@ export const ShareListingModal: React.FC<ShareListingModalProps> = ({
         'MessengerShare',
         `width=${width},height=${height},left=${left},top=${top},toolbar=0,status=0,menubar=0,scrollbars=1,resizable=1`
       );
+      return;
+    }
+
+    if (platformId === 'zalo') {
+      const zaloShareUrl = `https://zalo.me/share?url=${encodeURIComponent(targetUrl)}`;
+      const isMobile =
+        typeof navigator !== 'undefined' &&
+        /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+      if (isMobile) {
+        window.open(zaloShareUrl, '_blank', 'noopener,noreferrer');
+        return;
+      }
+
+      const width = 660;
+      const height = 760;
+      const left = Math.max(0, Math.round(window.screenX + (window.outerWidth - width) / 2));
+      const top = Math.max(0, Math.round(window.screenY + (window.outerHeight - height) / 2));
+
+      window.open(
+        zaloShareUrl,
+        'ZaloShare',
+        `width=${width},height=${height},left=${left},top=${top},toolbar=0,status=0,menubar=0,scrollbars=1,resizable=1`
+      );
     }
   };
 
