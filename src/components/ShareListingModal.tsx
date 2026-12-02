@@ -45,24 +45,6 @@ const SHARE_PLATFORMS = [
       </span>
     ),
   },
-  {
-    id: 'telegram',
-    label: 'Telegram',
-    bgClass: 'bg-[#26A5E4] text-white',
-    icon: (
-      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M20.665 3.717l-17.73 6.837c-1.21.486-1.203 1.161-.222 1.462l4.552 1.42 10.532-6.645c.498-.303.953-.14.579.192l-8.533 7.701h-.002l.002.001-.314 4.692c.46 0 .663-.211.921-.46l2.211-2.15 4.599 3.397c.848.467 1.457.227 1.668-.785l3.019-14.228c.309-1.239-.473-1.8-1.282-1.434z" />
-      </svg>
-    ),
-  },
-  {
-    id: 'email',
-    label: 'Email',
-    bgClass: 'bg-surface-container-highest text-ink-primary border border-border-subtle',
-    icon: (
-      <span className="material-symbols-outlined !text-[20px]">mail</span>
-    ),
-  },
 ];
 
 export const ShareListingModal: React.FC<ShareListingModalProps> = ({
@@ -181,7 +163,7 @@ export const ShareListingModal: React.FC<ShareListingModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Chia sẻ tin đăng"
-        className="w-full max-w-md bg-surface-card border border-border-subtle rounded-3xl shadow-2xl p-5 sm:p-6 flex flex-col gap-5 animate-in zoom-in-95 duration-150"
+        className="w-full max-w-md bg-surface-card border border-border-subtle rounded-3xl shadow-2xl p-5 sm:p-6 flex flex-col gap-4.5 animate-in zoom-in-95 duration-150"
       >
         {/* Header */}
         <div className="flex items-center justify-between gap-3">
@@ -217,23 +199,31 @@ export const ShareListingModal: React.FC<ShareListingModalProps> = ({
           </div>
         </div>
 
-        {/* URL Preview + Copy URL Button */}
-        <div className="flex flex-col gap-1.5">
+        {/* Unified Share Options Row: Facebook, Messenger, Zalo (Left) + Copy URL (Right) */}
+        <div className="flex flex-col gap-2">
           <span className="font-label-md text-xs font-semibold text-ink-secondary pl-1">
-            Liên kết bài đăng
+            Tùy chọn chia sẻ
           </span>
-          <div className="flex items-center gap-2 p-1.5 pl-3.5 rounded-2xl bg-surface-parchment border border-border-subtle">
-            <input
-              type="text"
-              readOnly
-              value={shareUrl}
-              onFocus={(e) => e.currentTarget.select()}
-              className="flex-1 min-w-0 bg-transparent font-body-md text-xs sm:text-sm text-ink-secondary outline-none truncate select-all"
-            />
+          <div className="flex items-center justify-between gap-3 p-2.5 sm:px-3.5 rounded-2xl bg-surface-parchment border border-border-subtle">
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              {SHARE_PLATFORMS.map((platform) => (
+                <button
+                  key={platform.id}
+                  type="button"
+                  title={`Chia sẻ qua ${platform.label}`}
+                  aria-label={`Chia sẻ qua ${platform.label}`}
+                  onClick={() => handlePlatformShare(platform.id)}
+                  className={`w-10.5 h-10.5 rounded-full flex items-center justify-center shadow-xs transition-transform hover:scale-105 active:scale-95 cursor-pointer ${platform.bgClass}`}
+                >
+                  {platform.icon}
+                </button>
+              ))}
+            </div>
+
             <button
               type="button"
               onClick={handleCopyUrl}
-              className={`shrink-0 w-[116px] sm:w-[122px] h-9.5 rounded-xl font-label-md text-xs sm:text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs ${
+              className={`shrink-0 w-[120px] sm:w-[126px] h-10.5 rounded-xl font-label-md text-xs sm:text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs ${
                 copied
                   ? 'bg-emerald-600 text-white'
                   : 'bg-primary text-on-primary hover:opacity-90'
@@ -244,32 +234,6 @@ export const ShareListingModal: React.FC<ShareListingModalProps> = ({
               </span>
               <span>{copied ? 'Copied' : 'Copy URL'}</span>
             </button>
-          </div>
-        </div>
-
-        {/* Share to other platforms */}
-        <div className="flex flex-col gap-3 pt-1 border-t border-border-subtle">
-          <span className="font-label-md text-xs font-semibold text-ink-secondary pl-1 pt-2">
-            Chia sẻ qua nền tảng khác
-          </span>
-          <div className="grid grid-cols-5 gap-2">
-            {SHARE_PLATFORMS.map((platform) => (
-              <button
-                key={platform.id}
-                type="button"
-                onClick={() => handlePlatformShare(platform.id)}
-                className="flex flex-col items-center gap-1.5 py-2 px-1 rounded-2xl hover:bg-surface-container/70 transition-colors cursor-pointer group"
-              >
-                <div
-                  className={`w-11 h-11 rounded-full flex items-center justify-center shadow-xs transition-transform group-hover:scale-105 group-active:scale-95 ${platform.bgClass}`}
-                >
-                  {platform.icon}
-                </div>
-                <span className="text-[11px] font-medium text-ink-secondary group-hover:text-ink-primary truncate max-w-full">
-                  {platform.label}
-                </span>
-              </button>
-            ))}
           </div>
         </div>
       </div>
