@@ -252,7 +252,7 @@ export const ShareListingModal: React.FC<ShareListingModalProps> = ({
             <button
               type="button"
               onClick={handleCopyUrl}
-              className={`shrink-0 w-[120px] sm:w-[126px] h-10.5 rounded-xl font-label-md text-xs sm:text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs ${
+              className={`shrink-0 w-[136px] sm:w-[144px] h-10.5 rounded-xl font-label-md text-xs sm:text-[13px] font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer shadow-xs ${
                 copied
                   ? 'bg-emerald-600 text-white'
                   : 'bg-primary text-on-primary hover:opacity-90'
@@ -261,7 +261,7 @@ export const ShareListingModal: React.FC<ShareListingModalProps> = ({
               <span className="material-symbols-outlined !text-[16px]">
                 {copied ? 'check' : 'content_copy'}
               </span>
-              <span>{copied ? 'Copied' : 'Copy URL'}</span>
+              <span>{copied ? 'Đã sao chép' : 'Sao chép URL'}</span>
             </button>
           </div>
         </div>
