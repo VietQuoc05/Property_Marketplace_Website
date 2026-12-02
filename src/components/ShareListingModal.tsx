@@ -102,6 +102,28 @@ export const ShareListingModal: React.FC<ShareListingModalProps> = ({
       ? `${window.location.origin}/listings/${listingId}`
       : `/listings/${listingId}`;
 
+  const getPublicShareUrl = () => {
+    if (typeof window === 'undefined') {
+      return `https://property-marketplace-website.vercel.app/listings/${listingId}`;
+    }
+    const { hostname, origin } = window.location;
+    // Facebook crawler cannot reach localhost, fallback to deployed domain when testing locally
+    if (hostname === 'localhost' || hostname === '127.0.0.1') {
+      const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, '');
+      const baseOrigin = configuredSiteUrl || 'https://property-marketplace-website.vercel.app';
+      return `${baseOrigin}/listings/${listingId}`;
+    }
+    return `${origin}/listings/${listingId}`;
+  };
+
+  const handlePlatformShare = (platformId: string) => {
+    if (platformId === 'facebook') {
+      const targetUrl = getPublicShareUrl();
+      const fbSharerUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(targetUrl)}`;
+      window.open(fbSharerUrl, '_blank', 'noopener,noreferrer');
+    }
+  };
+
   const displayImage = imageUrl || DEFAULT_FALLBACK_IMAGE;
 
   const handleCopyUrl = async () => {
@@ -200,7 +222,7 @@ export const ShareListingModal: React.FC<ShareListingModalProps> = ({
           </div>
         </div>
 
-        {/* Share to other platforms (UI only) */}
+        {/* Share to other platforms */}
         <div className="flex flex-col gap-3 pt-1 border-t border-border-subtle">
           <span className="font-label-md text-xs font-semibold text-ink-secondary pl-1 pt-2">
             Chia sẻ qua nền tảng khác
@@ -210,6 +232,7 @@ export const ShareListingModal: React.FC<ShareListingModalProps> = ({
               <button
                 key={platform.id}
                 type="button"
+                onClick={() => handlePlatformShare(platform.id)}
                 className="flex flex-col items-center gap-1.5 py-2 px-1 rounded-2xl hover:bg-surface-container/70 transition-colors cursor-pointer group"
               >
                 <div
