@@ -10,6 +10,7 @@ export interface NotificationItem {
   type:
     | 'CONTRACT_INVITATION'
     | 'LISTING_INTEREST'
+    | 'LISTING_CONTACT_REQUEST'
     | 'LISTING_APPROVED'
     | 'LISTING_REJECTED';
   title: string;
@@ -24,10 +25,16 @@ export interface NotificationItem {
     listingId?: string;
     listingTitle?: string;
     listingImage?: string | null;
+    contactRequestId?: string;
+    requesterId?: string;
+    requesterName?: string;
+    requesterAvatar?: string | null;
+    requesterPhone?: string | null;
     interestedUserId?: string;
     interestedUserName?: string;
     interestedUserAvatar?: string | null;
-    interestedUserPhone?: string;
+    interestedUserPhone?: string | null;
+    note?: string | null;
   };
   isRead: boolean;
   createdAt: string;
@@ -293,6 +300,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
       if (activeFilter === 'LISTING') {
         return (
           n.type === 'LISTING_INTEREST' ||
+          n.type === 'LISTING_CONTACT_REQUEST' ||
           n.type === 'LISTING_APPROVED' ||
           n.type === 'LISTING_REJECTED'
         );
@@ -327,6 +335,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
 
   const renderNotificationCard = (notif: NotificationItem) => {
     const isContract = notif.type === 'CONTRACT_INVITATION';
+    const isContactRequest = notif.type === 'LISTING_CONTACT_REQUEST';
     const isListingApproved = notif.type === 'LISTING_APPROVED';
     const isListingRejected = notif.type === 'LISTING_REJECTED';
     const isModeration = isListingApproved || isListingRejected;
@@ -341,9 +350,14 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
           ? 'REJECTED'
           : null);
 
-    const interestedUserId = notif.data?.interestedUserId;
-    const interestedUserName = notif.data?.interestedUserName || 'Người dùng Homers';
-    const interestedUserAvatar = getAvatarUrl(notif.data?.interestedUserAvatar);
+    const interestedUserId = notif.data?.requesterId || notif.data?.interestedUserId;
+    const interestedUserName =
+      notif.data?.requesterName || notif.data?.interestedUserName || 'Người dùng Homers';
+    const interestedUserAvatar = getAvatarUrl(
+      notif.data?.requesterAvatar ?? notif.data?.interestedUserAvatar
+    );
+    const interestedUserPhone =
+      notif.data?.requesterPhone || notif.data?.interestedUserPhone || null;
     const listingId = notif.data?.listingId;
     const listingTitle = notif.data?.listingTitle;
     const listingImage = getListingImageUrl(notif.data?.listingImage);
@@ -408,6 +422,11 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
                       : 'U'}
                   </div>
                 )}
+                {isContactRequest && (
+                  <span className="absolute -bottom-0.5 -right-0.5 w-4.5 h-4.5 rounded-full bg-emerald-600 text-white flex items-center justify-center ring-2 ring-surface-card">
+                    <span className="material-symbols-outlined !text-[11px]">phone_callback</span>
+                  </span>
+                )}
               </div>
             )}
 
@@ -437,6 +456,26 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
                       {notif.title}
                     </span>
                     <span className="text-ink-secondary">{notif.content}</span>
+                  </>
+                ) : isContactRequest ? (
+                  <>
+                    <span
+                      onClick={(e) => {
+                        if (interestedUserId) {
+                          e.stopPropagation();
+                          handleOpenUserProfile(interestedUserId);
+                        }
+                      }}
+                      className="font-semibold text-ink-primary hover:underline cursor-pointer mr-1"
+                    >
+                      {interestedUserName}
+                    </span>
+                    đã gửi yêu cầu liên hệ từ tin đăng của bạn
+                    {interestedUserPhone && (
+                      <span className="ml-1 font-medium text-emerald-600 dark:text-emerald-400">
+                        ({interestedUserPhone})
+                      </span>
+                    )}
                   </>
                 ) : (
                   <>
@@ -548,17 +587,29 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
                 <span className="material-symbols-outlined text-[18px]">visibility</span>
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (interestedUserId) handleOpenDirectChat(interestedUserId, listingId);
-                }}
-                className="w-8 h-8 rounded-full bg-surface-container hover:bg-surface-variant text-ink-primary flex items-center justify-center transition-colors shadow-xs"
-                title="Nhắn tin với người quan tâm"
-              >
-                <span className="material-symbols-outlined text-[18px]">chat</span>
-              </button>
+              <>
+                {isContactRequest && interestedUserPhone && (
+                  <a
+                    href={`tel:${interestedUserPhone}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="w-8 h-8 rounded-full bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 flex items-center justify-center transition-colors shadow-xs"
+                    title={`Gọi ${interestedUserPhone}`}
+                  >
+                    <span className="material-symbols-outlined text-[18px]">call</span>
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (interestedUserId) handleOpenDirectChat(interestedUserId, listingId);
+                  }}
+                  className="w-8 h-8 rounded-full bg-surface-container hover:bg-surface-variant text-ink-primary flex items-center justify-center transition-colors shadow-xs cursor-pointer"
+                  title="Nhắn tin với người dùng này"
+                >
+                  <span className="material-symbols-outlined text-[18px]">chat</span>
+                </button>
+              </>
             )}
 
             {/* Nút Xóa thông báo (Biểu tượng dấu X) */}

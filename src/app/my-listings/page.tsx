@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ListingCard } from '@/components/ListingCard';
 import { ListingCardSkeleton } from '@/components/ui/Skeleton';
 import { ListingInterestsModal } from '@/components/ListingInterestsModal';
+import { ListingContactRequestsModal } from '@/components/ListingContactRequestsModal';
 import { getSocket } from '@/lib/socket';
 
 interface RawListing {
@@ -43,6 +44,7 @@ export default function MyListingsPage() {
   const [user, setUser] = useState<{ id?: string; fullName?: string; avatarUrl?: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedListingForInterests, setSelectedListingForInterests] = useState<{ id: string; title: string } | null>(null);
+  const [selectedListingForContactRequests, setSelectedListingForContactRequests] = useState<{ id: string; title: string } | null>(null);
 
   const router = useRouter();
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
@@ -108,6 +110,26 @@ export default function MyListingsPage() {
         );
       };
 
+      const handleContactRequestCountChanged = (data: {
+        listingId: string;
+        contactRequestCount: number;
+      }) => {
+        setListings((prev) =>
+          prev.map((l) =>
+            l.id === data.listingId
+              ? {
+                  ...l,
+                  contactRequestCount: data.contactRequestCount,
+                  _count: {
+                    ...l._count,
+                    contactRequests: data.contactRequestCount,
+                  },
+                }
+              : l
+          )
+        );
+      };
+
       const handleListingUpdated = (updatedListing: RawListing) => {
         setListings((prev) =>
           prev.map((l) => (l.id === updatedListing.id ? { ...l, ...updatedListing } : l))
@@ -153,6 +175,7 @@ export default function MyListingsPage() {
       };
 
       socket.on('listing:interest_count_changed', handleInterestCountChanged);
+      socket.on('listing:contact_request_count_changed', handleContactRequestCountChanged);
       socket.on('listing:updated', handleListingUpdated);
       socket.on('listing:created', handleListingCreated);
       socket.on('listing:deleted', handleListingDeleted);
@@ -160,6 +183,7 @@ export default function MyListingsPage() {
 
       return () => {
         socket.off('listing:interest_count_changed', handleInterestCountChanged);
+        socket.off('listing:contact_request_count_changed', handleContactRequestCountChanged);
         socket.off('listing:updated', handleListingUpdated);
         socket.off('listing:created', handleListingCreated);
         socket.off('listing:deleted', handleListingDeleted);
@@ -231,6 +255,7 @@ export default function MyListingsPage() {
                   : user?.avatarUrl ? (user.avatarUrl.startsWith('http') ? user.avatarUrl : `${apiUrl}${user.avatarUrl}`) : undefined;
 
                 const interestCount = item._count?.interests ?? item.interestScore ?? 0;
+                const contactRequestCount = item._count?.contactRequests ?? item.contactRequestCount ?? 0;
 
                 return (
                   <ListingCard
@@ -324,6 +349,7 @@ export default function MyListingsPage() {
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
+                          setSelectedListingForContactRequests({ id: item.id, title: item.title });
                         }}
                         className="w-full inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded-full bg-black hover:bg-neutral-800 text-white transition-all text-xs font-semibold border border-black/10 group/btn shadow-xs active:scale-95 cursor-pointer whitespace-nowrap"
                         title="Xem danh sách yêu cầu liên hệ"
@@ -344,7 +370,7 @@ export default function MyListingsPage() {
                             fill="currentColor"
                           />
                         </svg>
-                        <span className="text-white">0 yêu cầu liên hệ</span>
+                        <span className="text-white">{contactRequestCount} yêu cầu liên hệ</span>
                         <span className="material-symbols-outlined text-[0.875rem] text-white/80 group-hover/btn:translate-x-0.5 transition-transform">
                           chevron_right
                         </span>
@@ -365,6 +391,14 @@ export default function MyListingsPage() {
         onClose={() => setSelectedListingForInterests(null)}
         listingId={selectedListingForInterests?.id || null}
         listingTitle={selectedListingForInterests?.title || null}
+      />
+
+      {/* Popup / Modal hiển thị danh sách yêu cầu liên hệ của tin đăng */}
+      <ListingContactRequestsModal
+        isOpen={!!selectedListingForContactRequests}
+        onClose={() => setSelectedListingForContactRequests(null)}
+        listingId={selectedListingForContactRequests?.id || null}
+        listingTitle={selectedListingForContactRequests?.title || null}
       />
     </div>
   );

@@ -64,6 +64,8 @@ export default function ListingDetailPage() {
   const [currentUser, setCurrentUser] = useState<{ id?: string; fullName?: string; avatarUrl?: string } | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isFavorite, setIsFavorite] = useState(false);
+  const [hasRequestedContact, setHasRequestedContact] = useState(false);
+  const [requestingContact, setRequestingContact] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -124,6 +126,18 @@ export default function ListingDetailPage() {
             .then((favList) => {
               if (Array.isArray(favList)) {
                 setIsFavorite(favList.some((fav: any) => fav.id === listingId));
+              }
+            })
+            .catch(() => { });
+
+          // Fetch User's Contact Request status on this listing
+          fetch(`${apiUrl}/listings/${listingId}/contact-request/status`, {
+            headers: { Authorization: `Bearer ${token}` },
+          })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((statusData) => {
+              if (statusData && typeof statusData.requested === 'boolean') {
+                setHasRequestedContact(statusData.requested);
               }
             })
             .catch(() => { });
@@ -191,6 +205,32 @@ export default function ListingDetailPage() {
       }
     } catch (err) {
       console.error('Error toggling favorite:', err);
+    }
+  };
+
+  const handleToggleContactRequest = async () => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
+    if (!token) {
+      router.push('/login');
+      return;
+    }
+    if (!listingId || requestingContact) return;
+
+    setRequestingContact(true);
+    const method = hasRequestedContact ? 'DELETE' : 'POST';
+    try {
+      const res = await fetch(`${apiUrl}/listings/${listingId}/contact-request`, {
+        method,
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (res.ok || res.status === 400) {
+        setHasRequestedContact(!hasRequestedContact);
+      }
+    } catch (err) {
+      console.error('Error toggling contact request:', err);
+    } finally {
+      setRequestingContact(false);
     }
   };
 
@@ -671,10 +711,19 @@ export default function ListingDetailPage() {
                         <div className="flex items-center gap-2.5">
                           <button
                             type="button"
-                            className="flex-1 h-11 rounded-full bg-surface-card border border-border-strong text-ink-primary font-label-md text-sm font-semibold flex items-center justify-center gap-2 hover:bg-surface-container transition-colors shadow-2xs cursor-pointer"
+                            disabled={requestingContact}
+                            onClick={handleToggleContactRequest}
+                            className={`flex-1 h-11 rounded-full border font-label-md text-sm font-semibold flex items-center justify-center gap-2 transition-colors shadow-2xs cursor-pointer disabled:opacity-60 ${
+                              hasRequestedContact
+                                ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20'
+                                : 'bg-surface-card border-border-strong text-ink-primary hover:bg-surface-container'
+                            }`}
+                            title={hasRequestedContact ? 'Nhấn để hủy yêu cầu liên hệ' : 'Gửi yêu cầu để chủ tin liên hệ lại'}
                           >
-                            <span className="material-symbols-outlined text-[18px]">phone_callback</span>
-                            Liên hệ cho tôi
+                            <span className="material-symbols-outlined text-[18px]">
+                              {hasRequestedContact ? 'check_circle' : 'phone_callback'}
+                            </span>
+                            {hasRequestedContact ? 'Đã yêu cầu liên hệ' : 'Liên hệ cho tôi'}
                           </button>
 
                           <button
@@ -760,6 +809,23 @@ export default function ListingDetailPage() {
               >
                 <span className="material-symbols-outlined text-[20px]">chat</span>
                 Liên hệ ngay
+              </button>
+
+              <button
+                type="button"
+                disabled={requestingContact}
+                aria-label={hasRequestedContact ? 'Đã yêu cầu liên hệ' : 'Liên hệ cho tôi'}
+                title={hasRequestedContact ? 'Nhấn để hủy yêu cầu liên hệ' : 'Liên hệ cho tôi'}
+                onClick={handleToggleContactRequest}
+                className={`w-11 h-11 shrink-0 rounded-full border flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60 ${
+                  hasRequestedContact
+                    ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-700 dark:text-emerald-400'
+                    : 'bg-surface-card border-border-strong text-ink-primary hover:bg-surface-container'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[20px]">
+                  {hasRequestedContact ? 'check_circle' : 'phone_callback'}
+                </span>
               </button>
 
               <button
