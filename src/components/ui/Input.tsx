@@ -5,6 +5,7 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   icon?: string;
   isPassword?: boolean;
   compact?: boolean;
+  error?: string;
 }
 
 export const Input: React.FC<InputProps> = ({
@@ -12,6 +13,7 @@ export const Input: React.FC<InputProps> = ({
   icon,
   isPassword = false,
   compact = false,
+  error,
   className = '',
   ...props
 }) => {
@@ -26,7 +28,11 @@ export const Input: React.FC<InputProps> = ({
           {label}
         </label>
       )}
-      <div className="relative flex items-center bg-surface-parchment rounded-xl shadow-sm">
+      <div
+        className={`relative flex items-center bg-surface-parchment rounded-xl shadow-sm transition-all ${
+          error ? 'ring-2 ring-red-500/20 border border-red-500' : ''
+        }`}
+      >
         {icon && (
           <span className="material-symbols-outlined absolute left-3 text-ink-secondary text-[20px]">
             {icon}
@@ -35,6 +41,7 @@ export const Input: React.FC<InputProps> = ({
         <input
           {...props}
           type={type}
+          aria-invalid={Boolean(error)}
           className={`w-full bg-transparent font-body-md text-body-md text-ink-primary placeholder:text-ink-quaternary focus:outline-none focus:bg-surface-card rounded-xl transition-colors ${compact ? 'h-10' : 'h-11'} ${icon ? 'pl-10' : 'pl-3.5'} ${isPassword ? 'pr-10' : 'pr-3.5'}`}
         />
         {isPassword && (
@@ -49,6 +56,11 @@ export const Input: React.FC<InputProps> = ({
           </button>
         )}
       </div>
+      {error && (
+        <span className="text-xs text-red-600 font-medium pl-1 leading-tight">
+          {error}
+        </span>
+      )}
     </div>
   );
 };

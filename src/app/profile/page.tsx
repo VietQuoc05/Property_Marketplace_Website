@@ -10,12 +10,23 @@ import { ProfileSkeleton } from '@/components/ui/Skeleton';
 interface UserProfile {
   id?: string;
   fullName?: string;
+  nameChangedAt?: string | null;
   phone?: string | null;
   email?: string | null;
   avatarUrl?: string | null;
   bio?: string | null;
   cityId?: string | null;
   role?: string;
+}
+
+interface NameChangeEligibility {
+  canChange: boolean;
+  cooldownHours: number;
+  lastChangedAt: string | null;
+  nextAllowedAt: string | null;
+  remainingMs: number;
+  remainingHours: number;
+  message: string;
 }
 
 interface City {
@@ -42,6 +53,15 @@ export default function ProfilePage() {
   const [newPhone, setNewPhone] = useState('');
   const [phoneError, setPhoneError] = useState('');
   const [isSubmittingPhone, setIsSubmittingPhone] = useState(false);
+
+  // Rename modal & 72h eligibility state
+  const [showNameModal, setShowNameModal] = useState(false);
+  const [newFullName, setNewFullName] = useState('');
+  const [nameError, setNameError] = useState('');
+  const [isSubmittingName, setIsSubmittingName] = useState(false);
+  const [checkingNameEligibility, setCheckingNameEligibility] = useState(false);
+  const [nameEligibility, setNameEligibility] =
+    useState<NameChangeEligibility | null>(null);
 
   // Avatar upload state
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
@@ -76,7 +96,19 @@ export default function ProfilePage() {
         setBioInput(userData.bio || '');
         setCityInputId(userData.cityId || '');
 
-        // 2. Fetch Cities (/locations/cities)
+        // 2. Fetch Name Change Eligibility (/users/me/name-change-eligibility)
+        fetch(`${apiUrl}/users/me/name-change-eligibility`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((eligData) => {
+            if (eligData && typeof eligData.canChange === 'boolean') {
+              setNameEligibility(eligData);
+            }
+          })
+          .catch(() => {});
+
+        // 3. Fetch Cities (/locations/cities)
         const citiesRes = await fetch(`${apiUrl}/locations/cities`);
         if (citiesRes.ok) {
           const citiesData = await citiesRes.json();
@@ -178,10 +210,108 @@ export default function ProfilePage() {
 
       const newAvatarUrl = data.imageUrl || data.avatarUrl;
       setUser((prev) => (prev ? { ...prev, avatarUrl: newAvatarUrl } : null));
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('haven:user-updated'));
+      }
     } catch (err: any) {
       setUpdateMessage({ type: 'error', text: err.message || 'Không thể tải ảnh đại diện lên.' });
     } finally {
       setIsUploadingAvatar(false);
+    }
+  };
+
+  // Open Edit Name Modal & Check 72h Eligibility via GET /users/me/name-change-eligibility
+  const handleOpenEditNameModal = async () => {
+    setNameError('');
+    setNewFullName(user?.fullName || '');
+    setShowNameModal(true);
+
+    const token = localStorage.getItem('accessToken');
+    if (!token) return;
+
+    setCheckingNameEligibility(true);
+    try {
+      const res = await fetch(`${apiUrl}/users/me/name-change-eligibility`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data: NameChangeEligibility = await res.json();
+        setNameEligibility(data);
+      }
+    } catch {
+      // Fallback to existing eligibility state
+    } finally {
+      setCheckingNameEligibility(false);
+    }
+  };
+
+  // Submit New Name via PATCH /users/me/name
+  const handleChangeNameSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setNameError('');
+
+    const normalized = newFullName.trim().replace(/\s+/g, ' ');
+    if (normalized.length < 2) {
+      setNameError('Tên hiển thị phải có ít nhất 2 ký tự.');
+      return;
+    }
+    if (normalized.length > 60) {
+      setNameError('Tên hiển thị không được vượt quá 60 ký tự.');
+      return;
+    }
+    if (normalized === (user?.fullName || '').trim()) {
+      setNameError('Tên mới trùng với tên hiện tại của bạn.');
+      return;
+    }
+
+    const token = localStorage.getItem('accessToken');
+    if (!token) return;
+
+    setIsSubmittingName(true);
+    try {
+      const res = await fetch(`${apiUrl}/users/me/name`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ fullName: normalized }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        const msg = Array.isArray(data.message)
+          ? data.message.join(', ')
+          : data.message || 'Đổi tên thất bại.';
+        throw new Error(msg);
+      }
+
+      const updatedFullName = data.user?.fullName || normalized;
+      setUser((prev) =>
+        prev
+          ? {
+              ...prev,
+              fullName: updatedFullName,
+              nameChangedAt: data.user?.nameChangedAt || new Date().toISOString(),
+            }
+          : null
+      );
+      if (data.eligibility) {
+        setNameEligibility(data.eligibility);
+      }
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('haven:user-updated'));
+      }
+      setShowNameModal(false);
+      setUpdateMessage({
+        type: 'success',
+        text: 'Đổi tên hiển thị thành công! Bạn có thể đổi tên tiếp sau 3 ngày (72 giờ).',
+      });
+      setTimeout(() => setUpdateMessage(null), 4000);
+    } catch (err: any) {
+      setNameError(err.message || 'Không thể đổi tên hiển thị.');
+    } finally {
+      setIsSubmittingName(false);
     }
   };
 
@@ -312,10 +442,23 @@ export default function ProfilePage() {
 
                 {/* User details */}
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2.5 flex-wrap">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <h2 className="font-headline-sm text-headline-sm text-ink-primary font-bold text-xl sm:text-2xl truncate">
                       {user?.fullName || 'Người dùng Homers'}
                     </h2>
+                    <button
+                      type="button"
+                      onClick={handleOpenEditNameModal}
+                      aria-label="Đổi tên hiển thị"
+                      title={
+                        nameEligibility && !nameEligibility.canChange
+                          ? nameEligibility.message
+                          : 'Đổi tên hiển thị'
+                      }
+                      className="w-8 h-8 rounded-full bg-surface-container/70 hover:bg-surface-container border border-border-subtle text-ink-secondary hover:text-ink-primary flex items-center justify-center transition-all cursor-pointer active:scale-95 shrink-0"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">edit</span>
+                    </button>
                   </div>
 
                   <div className="flex items-center gap-4 sm:gap-6 flex-wrap mt-2 text-ink-secondary text-sm">
@@ -548,6 +691,130 @@ export default function ProfilePage() {
           </Button>
         </div>
       </main>
+
+      {/* Modal Change Display Name (72h Cooldown) */}
+      {showNameModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+          onClick={() => !isSubmittingName && setShowNameModal(false)}
+        >
+          <div
+            className="bg-surface-card rounded-2xl p-5 w-full max-w-md border border-border-subtle shadow-xl flex flex-col gap-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-headline-sm text-headline-sm text-ink-primary font-semibold text-base flex items-center gap-2">
+                <span className="material-symbols-outlined text-[20px] text-accent-warm">edit</span>
+                Đổi tên hiển thị
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowNameModal(false)}
+                disabled={isSubmittingName}
+                className="w-8 h-8 rounded-full flex items-center justify-center text-ink-secondary hover:text-ink-primary hover:bg-surface-container cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[18px]">close</span>
+              </button>
+            </div>
+
+            {checkingNameEligibility ? (
+              <div className="py-6 flex flex-col items-center justify-center gap-2 text-sm text-ink-secondary">
+                <div className="w-5 h-5 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+                <span>Đang kiểm tra điều kiện đổi tên...</span>
+              </div>
+            ) : nameEligibility && !nameEligibility.canChange ? (
+              <div className="flex flex-col gap-4">
+                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-[13px] flex flex-col gap-1.5">
+                  <div className="font-semibold flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-[17px]">schedule</span>
+                    <span>Chưa đủ 3 ngày (72 giờ) để đổi tên tiếp</span>
+                  </div>
+                  <p className="leading-relaxed">{nameEligibility.message}</p>
+                  {nameEligibility.nextAllowedAt && (
+                    <p className="font-medium pt-0.5">
+                      Có thể đổi lại từ:{' '}
+                      {new Date(nameEligibility.nextAllowedAt).toLocaleString('vi-VN', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: 'numeric',
+                      })}
+                    </p>
+                  )}
+                </div>
+
+                <Input
+                  label="Tên hiển thị hiện tại"
+                  value={user?.fullName || ''}
+                  disabled
+                />
+
+                <Button
+                  type="button"
+                  variant="primary"
+                  fullWidth
+                  onClick={() => setShowNameModal(false)}
+                >
+                  Đã hiểu
+                </Button>
+              </div>
+            ) : (
+              <form onSubmit={handleChangeNameSubmit} className="flex flex-col gap-3.5">
+                {nameError && (
+                  <div className="p-2.5 rounded-lg bg-error-container text-on-error-container text-xs">
+                    {nameError}
+                  </div>
+                )}
+
+                <Input
+                  label="Tên hiển thị mới"
+                  placeholder="Nhập họ và tên của bạn..."
+                  value={newFullName}
+                  onChange={(e) => {
+                    setNewFullName(e.target.value);
+                    if (nameError) setNameError('');
+                  }}
+                  minLength={2}
+                  maxLength={60}
+                  autoFocus
+                  required
+                />
+
+                <div className="p-3 rounded-xl bg-surface-container/60 border border-border-subtle text-xs text-ink-secondary flex items-start gap-2">
+                  <span className="material-symbols-outlined text-[16px] text-accent-warm shrink-0 mt-0.5">
+                    info
+                  </span>
+                  <span className="leading-relaxed">
+                    Sau khi đổi tên thành công, bạn phải chờ{' '}
+                    <strong className="text-ink-primary">3 ngày (72 giờ)</strong> mới có thể đổi tên tiếp.
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2 pt-1">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    fullWidth
+                    disabled={isSubmittingName}
+                    onClick={() => setShowNameModal(false)}
+                  >
+                    Hủy
+                  </Button>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    fullWidth
+                    disabled={isSubmittingName || !newFullName.trim()}
+                  >
+                    {isSubmittingName ? 'Đang lưu...' : 'Lưu tên mới'}
+                  </Button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Modal Add Phone Number */}
       {showPhoneModal && (

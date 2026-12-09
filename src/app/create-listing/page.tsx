@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -67,6 +67,11 @@ export default function CreateListingPage() {
   const [bathrooms, setBathrooms] = useState('1');
   const [isDealable, setIsDealable] = useState(false);
 
+  // Live inline validation errors for metrics (< 0)
+  const [areaError, setAreaError] = useState('');
+  const [bedroomsError, setBedroomsError] = useState('');
+  const [bathroomsError, setBathroomsError] = useState('');
+
   // Selected Amenities
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
 
@@ -75,6 +80,7 @@ export default function CreateListingPage() {
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [activePreviewIndex, setActivePreviewIndex] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  const thumbnailRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   // Form submission state
   const [submitting, setSubmitting] = useState(false);
@@ -194,6 +200,129 @@ export default function CreateListingPage() {
     }
   };
 
+  const totalImages = imagePreviews.length;
+  const safePreviewIndex =
+    totalImages > 0
+      ? ((activePreviewIndex % totalImages) + totalImages) % totalImages
+      : 0;
+
+  const handlePrevImage = (e?: React.MouseEvent) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    if (totalImages <= 1) return;
+    setActivePreviewIndex((prev) => (prev > 0 ? prev - 1 : totalImages - 1));
+  };
+
+  const handleNextImage = (e?: React.MouseEvent) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    if (totalImages <= 1) return;
+    setActivePreviewIndex((prev) => (prev < totalImages - 1 ? prev + 1 : 0));
+  };
+
+  // Scroll active thumbnail into view smoothly
+  useEffect(() => {
+    if (thumbnailRefs.current[safePreviewIndex]) {
+      thumbnailRefs.current[safePreviewIndex]?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest',
+        inline: 'nearest',
+      });
+    }
+  }, [safePreviewIndex]);
+
+  // Keyboard navigation (< and >, ArrowLeft and ArrowRight) between selected images
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (totalImages <= 1) return;
+
+      const target = e.target as HTMLElement | null;
+      if (target) {
+        const tag = target.tagName;
+        if (tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable) {
+          return;
+        }
+        if (tag === 'INPUT') {
+          const inputType = (target as HTMLInputElement).type;
+          if (inputType !== 'file' && inputType !== 'checkbox') {
+            return;
+          }
+        }
+      }
+
+      if (e.key === 'ArrowLeft' || e.key === '<' || e.key === ',') {
+        e.preventDefault();
+        setActivePreviewIndex((prev) =>
+          prev > 0 ? prev - 1 : totalImages - 1
+        );
+      } else if (e.key === 'ArrowRight' || e.key === '>' || e.key === '.') {
+        e.preventDefault();
+        setActivePreviewIndex((prev) =>
+          prev < totalImages - 1 ? prev + 1 : 0
+        );
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [totalImages]);
+
+  const validateNonNegativeField = (
+    rawValue: string,
+    badInput: boolean,
+    fieldLabel: string
+  ): string => {
+    if (badInput || rawValue.trim().startsWith('-')) {
+      return `${fieldLabel} không được nhỏ hơn 0.`;
+    }
+    if (rawValue.trim() === '') {
+      return '';
+    }
+    const parsed = Number(rawValue);
+    if (Number.isNaN(parsed) || parsed < 0) {
+      return `${fieldLabel} không được nhỏ hơn 0.`;
+    }
+    return '';
+  };
+
+  const handleAreaChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    setAreaSize(val);
+    setAreaError(
+      validateNonNegativeField(val, e.target.validity.badInput, 'Diện tích')
+    );
+  };
+
+  const handleBedroomsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    setBedrooms(val);
+    setBedroomsError(
+      validateNonNegativeField(
+        val,
+        e.target.validity.badInput,
+        'Số phòng ngủ'
+      )
+    );
+  };
+
+  const handleBathroomsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    setBathrooms(val);
+    setBathroomsError(
+      validateNonNegativeField(
+        val,
+        e.target.validity.badInput,
+        'Số phòng vệ sinh'
+      )
+    );
+  };
+
   const removeImage = (index: number) => {
     setImageFiles((prev) => prev.filter((_, i) => i !== index));
     setImagePreviews((prev) => {
@@ -219,6 +348,24 @@ export default function CreateListingPage() {
 
     if (!selectedCityId) {
       setErrorMessage('Vui lòng chọn Tỉnh/Thành phố.');
+      return;
+    }
+
+    const isResidential = listingType !== 'OFFICE' && listingType !== 'LAND';
+    const nextAreaErr = validateNonNegativeField(areaSize, false, 'Diện tích');
+    const nextBrErr = isResidential
+      ? validateNonNegativeField(bedrooms, false, 'Số phòng ngủ')
+      : '';
+    const nextWcErr = isResidential
+      ? validateNonNegativeField(bathrooms, false, 'Số phòng vệ sinh')
+      : '';
+
+    setAreaError(nextAreaErr);
+    setBedroomsError(nextBrErr);
+    setBathroomsError(nextWcErr);
+
+    if (nextAreaErr || nextBrErr || nextWcErr) {
+      setErrorMessage(nextAreaErr || nextBrErr || nextWcErr);
       return;
     }
 
@@ -375,7 +522,7 @@ export default function CreateListingPage() {
                 {imagePreviews.length > 0 ? (
                   <div className="relative w-full h-50 sm:h-54 rounded-xl overflow-hidden bg-surface-container border border-border-subtle shadow-xs group select-none">
                     <img
-                      src={imagePreviews[activePreviewIndex] || imagePreviews[0]}
+                      src={imagePreviews[safePreviewIndex] || imagePreviews[0]}
                       alt="Preview"
                       className="w-full h-full object-cover transition-transform duration-300"
                     />
@@ -384,40 +531,34 @@ export default function CreateListingPage() {
                     <button
                       type="button"
                       aria-label="Xóa ảnh này"
-                      onClick={() => removeImage(activePreviewIndex)}
-                      className="absolute top-3 right-3 w-8.5 h-8.5 rounded-full bg-black/60 hover:bg-red-600 text-white backdrop-blur-md flex items-center justify-center transition-all shadow-md active:scale-90 z-20 cursor-pointer"
+                      onClick={() => removeImage(safePreviewIndex)}
+                      className="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/60 hover:bg-red-600 text-white backdrop-blur-md flex items-center justify-center transition-all shadow-md active:scale-90 z-20 cursor-pointer"
                       title="Xóa ảnh này"
                     >
                       <span className="material-symbols-outlined !text-[17px]">delete</span>
                     </button>
 
-                    {/* Left Arrow Button */}
+                    {/* Left Arrow Button (<) */}
                     {imagePreviews.length > 1 && (
                       <button
                         type="button"
                         aria-label="Ảnh trước"
-                        onClick={() =>
-                          setActivePreviewIndex((prev) =>
-                            prev > 0 ? prev - 1 : imagePreviews.length - 1
-                          )
-                        }
-                        className="absolute left-3 top-1/2 -translate-y-1/2 w-8.5 h-8.5 rounded-full bg-surface-card/85 hover:bg-surface-card text-ink-primary backdrop-blur-md shadow-md flex items-center justify-center transition-all opacity-90 hover:opacity-100 active:scale-95 z-20 cursor-pointer"
+                        title="Ảnh trước (phím ← hoặc <)"
+                        onClick={handlePrevImage}
+                        className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-surface-card/90 hover:bg-surface-card text-ink-primary backdrop-blur-md shadow-md flex items-center justify-center transition-all opacity-95 hover:opacity-100 active:scale-95 z-20 cursor-pointer"
                       >
                         <span className="material-symbols-outlined !text-[20px]">chevron_left</span>
                       </button>
                     )}
 
-                    {/* Right Arrow Button */}
+                    {/* Right Arrow Button (>) */}
                     {imagePreviews.length > 1 && (
                       <button
                         type="button"
                         aria-label="Ảnh kế tiếp"
-                        onClick={() =>
-                          setActivePreviewIndex((prev) =>
-                            prev < imagePreviews.length - 1 ? prev + 1 : 0
-                          )
-                        }
-                        className="absolute right-3 top-1/2 -translate-y-1/2 w-8.5 h-8.5 rounded-full bg-surface-card/85 hover:bg-surface-card text-ink-primary backdrop-blur-md shadow-md flex items-center justify-center transition-all opacity-90 hover:opacity-100 active:scale-95 z-20 cursor-pointer"
+                        title="Ảnh kế tiếp (phím → hoặc >)"
+                        onClick={handleNextImage}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-surface-card/90 hover:bg-surface-card text-ink-primary backdrop-blur-md shadow-md flex items-center justify-center transition-all opacity-95 hover:opacity-100 active:scale-95 z-20 cursor-pointer"
                       >
                         <span className="material-symbols-outlined !text-[20px]">chevron_right</span>
                       </button>
@@ -426,7 +567,7 @@ export default function CreateListingPage() {
                     {/* Counter Badge */}
                     <div className="absolute bottom-3 right-3 bg-black/65 backdrop-blur-md text-white text-xs font-semibold px-2.5 py-0.5 rounded-full shadow-sm flex items-center justify-center z-10 pointer-events-none">
                       <span>
-                        {activePreviewIndex + 1}/{imagePreviews.length}
+                        {safePreviewIndex + 1}/{imagePreviews.length}
                       </span>
                     </div>
                   </div>
@@ -469,9 +610,12 @@ export default function CreateListingPage() {
                     {imagePreviews.map((src, idx) => (
                       <div
                         key={idx}
+                        ref={(el) => {
+                          thumbnailRefs.current[idx] = el;
+                        }}
                         onClick={() => setActivePreviewIndex(idx)}
                         className={`relative w-15 h-15 rounded-xl overflow-hidden flex-shrink-0 border-2 transition-all cursor-pointer group ${
-                          activePreviewIndex === idx
+                          safePreviewIndex === idx
                             ? 'border-primary ring-2 ring-primary/20 shadow-xs'
                             : 'border-transparent opacity-75 hover:opacity-100'
                         }`}
@@ -673,8 +817,11 @@ export default function CreateListingPage() {
                     label="Diện tích (m²) *"
                     placeholder="VD: 75"
                     type="number"
+                    min={0}
+                    step="any"
                     value={areaSize}
-                    onChange={(e) => setAreaSize(e.target.value)}
+                    onChange={handleAreaChange}
+                    error={areaError}
                     required
                   />
 
@@ -684,16 +831,22 @@ export default function CreateListingPage() {
                         compact
                         label="Phòng ngủ"
                         type="number"
+                        min={0}
+                        step={1}
                         value={bedrooms}
-                        onChange={(e) => setBedrooms(e.target.value)}
+                        onChange={handleBedroomsChange}
+                        error={bedroomsError}
                       />
 
                       <Input
                         compact
                         label="Phòng vệ sinh"
                         type="number"
+                        min={0}
+                        step={1}
                         value={bathrooms}
-                        onChange={(e) => setBathrooms(e.target.value)}
+                        onChange={handleBathroomsChange}
+                        error={bathroomsError}
                       />
                     </>
                   )}
@@ -775,7 +928,15 @@ export default function CreateListingPage() {
                 variant="primary"
                 fullWidth
                 className="h-11 text-[15px] sm:text-base font-semibold shadow-md hover:shadow-lg active:scale-[0.99] transition-all cursor-pointer"
-                disabled={submitting}
+                disabled={
+                  submitting ||
+                  Boolean(
+                    areaError ||
+                      (listingType !== 'OFFICE' &&
+                        listingType !== 'LAND' &&
+                        (bedroomsError || bathroomsError))
+                  )
+                }
               >
                 {submitting ? 'Đang đăng tin...' : 'Đăng tin ngay'}
               </Button>
