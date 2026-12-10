@@ -503,7 +503,7 @@ export default function CreateListingPage() {
         {/* Single-Viewport 2-Column Form Layout */}
         <form onSubmit={handleSubmit}>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
-            {/* Left Column: Image Gallery & Upload + Amenities (on Desktop) */}
+            {/* Left Column: Image Gallery & Upload + Detailed Description */}
             <div className="lg:col-span-5 flex flex-col gap-3.5">
               <div className="bg-surface-card rounded-2xl p-4 sm:p-4.5 border border-border-subtle shadow-sm flex flex-col gap-3">
                 <div className="flex items-center justify-between">
@@ -667,11 +667,23 @@ export default function CreateListingPage() {
                 </div>
               </div>
 
-              {/* Desktop Amenities Card (balanced under Images) */}
-              <div className="hidden lg:block">{amenitiesCard}</div>
+              {/* Detailed Description Card (below Images on Left Column) */}
+              <div className="bg-surface-card rounded-2xl p-4 sm:p-4.5 border border-border-subtle shadow-sm flex flex-col gap-2.5">
+                <h2 className="font-headline-sm text-[15px] sm:text-base font-semibold text-ink-primary flex items-center gap-2 border-b border-border-subtle pb-2">
+                  <span className="material-symbols-outlined !text-[20px] text-accent-warm">notes</span>
+                  Mô tả chi tiết
+                </h2>
+                <textarea
+                  rows={6}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Mô tả ưu điểm căn hộ, nội thất, hướng nhà, tiện ích xung quanh..."
+                  className="min-h-[140px] w-full bg-surface-container rounded-xl px-3.5 py-2.5 font-body-md text-body-md text-ink-primary border border-border-subtle focus:border-ink-primary outline-none resize-y transition-all"
+                />
+              </div>
             </div>
 
-            {/* Right Column: Listing Information + Submit */}
+            {/* Right Column: Listing Information + Amenities + Submit */}
             <div className="lg:col-span-7 flex flex-col gap-3">
               {/* Section 1: Basic Info */}
               <div className="bg-surface-card rounded-2xl p-4 sm:p-4.5 border border-border-subtle shadow-sm flex flex-col gap-2.5">
@@ -718,19 +730,6 @@ export default function CreateListingPage() {
                       ))}
                     </select>
                   </div>
-                </div>
-
-                <div className="flex flex-col gap-1">
-                  <label className="font-label-md text-label-md text-ink-secondary font-medium pl-1">
-                    Mô tả chi tiết
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Mô tả ưu điểm căn hộ, nội thất, hướng nhà, tiện ích xung quanh..."
-                    className="h-16 w-full bg-surface-container rounded-xl px-3.5 py-2 font-body-md text-body-md text-ink-primary border border-border-subtle focus:border-ink-primary outline-none resize-none transition-all"
-                  />
                 </div>
               </div>
 
@@ -919,8 +918,8 @@ export default function CreateListingPage() {
                 </div>
               </div>
 
-              {/* Mobile Amenities Card (before Submit on < lg) */}
-              <div className="lg:hidden">{amenitiesCard}</div>
+              {/* Section 4: Nearby Amenities (Right Column) */}
+              {amenitiesCard}
 
               {/* Submit Button */}
               <Button

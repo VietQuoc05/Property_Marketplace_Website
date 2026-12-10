@@ -376,8 +376,8 @@ export default function ListingDetailPage() {
       <main className="flex-1 w-full pt-4 sm:pt-6 pb-20 max-w-6xl xl:max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* 2-Column Responsive Layout: Left = Media Gallery with Back Button, Right = Listing Information */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-          {/* Left Column: Back button + Gallery (Sticky on desktop) */}
-          <div className="lg:col-span-7 xl:col-span-7 lg:sticky lg:top-6 flex items-start gap-3 sm:gap-4">
+          {/* Left Column: Back button + Gallery + Detailed Description */}
+          <div className="lg:col-span-7 xl:col-span-7 flex items-start gap-3 sm:gap-4">
             {/* Back button to the left of the image */}
             <button
               type="button"
@@ -476,11 +476,26 @@ export default function ListingDetailPage() {
                   ))}
                 </div>
               )}
+
+              {/* Description Section (below listing images) */}
+              {listing.description && (
+                <div className="mt-1 bg-surface-card rounded-2xl p-5 sm:p-6 border border-border-subtle shadow-sm flex flex-col gap-2.5">
+                  <h2 className="font-headline-sm font-semibold text-base text-ink-primary flex items-center gap-2">
+                    <span className="material-symbols-outlined text-[20px] text-accent-warm">
+                      description
+                    </span>
+                    Mô tả chi tiết
+                  </h2>
+                  <p className="font-body-md text-ink-primary leading-relaxed whitespace-pre-line text-sm sm:text-base">
+                    {listing.description}
+                  </p>
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Right Column: Listing Details & Information */}
-          <div className="lg:col-span-5 xl:col-span-5 flex flex-col gap-4">
+          {/* Right Column: Listing Details & Information (Sticky on desktop) */}
+          <div className="lg:col-span-5 xl:col-span-5 lg:sticky lg:top-6 flex flex-col gap-4">
             <div className="bg-surface-card rounded-2xl p-5 sm:p-6 border border-border-subtle shadow-sm flex flex-col gap-4">
               {/* Title & Pricing Section */}
               <div className="flex flex-col gap-3">
@@ -580,18 +595,6 @@ export default function ListingDetailPage() {
                   ) : null}
                 </div>
               </div>
-
-              {/* Description Section */}
-              {listing.description && (
-                <div className="flex flex-col gap-2 pt-4 border-t border-border-subtle">
-                  <h2 className="font-headline-sm font-semibold text-base text-ink-primary">
-                    Mô tả chi tiết
-                  </h2>
-                  <p className="font-body-md text-ink-primary leading-relaxed whitespace-pre-line text-sm sm:text-base">
-                    {listing.description}
-                  </p>
-                </div>
-              )}
 
               {/* Amenities Section */}
               {listing.amenities && listing.amenities.some((itemKey) => Boolean(amenityLabels[itemKey])) && (
