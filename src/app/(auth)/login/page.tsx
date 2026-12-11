@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -118,10 +119,9 @@ export default function AuthPage() {
       <main className="flex flex-col relative w-full bg-surface min-h-screen">
         <div className="flex flex-col w-full py-space-lg max-w-md mx-auto px-6">
           <div className="flex flex-col items-center text-center mb-space-lg pt-4">
-            <Skeleton className="w-12 h-12 rounded-full mb-space-sm" />
-            <Skeleton className="h-3.5 w-24 rounded-full mb-2" />
+            <Skeleton className="h-10 w-44 rounded-xl mb-3.5" />
             <Skeleton className="h-7 w-64 rounded-lg mb-2" />
-            <Skeleton className="h-4 w-52 rounded" />
+            <Skeleton className="h-7 w-52 rounded-lg" />
           </div>
 
           <Skeleton className="h-11 w-full rounded-full mb-space-lg" />
@@ -149,14 +149,17 @@ export default function AuthPage() {
     <main className="flex flex-col relative w-full bg-surface min-h-screen">
       <div className="flex flex-col w-full py-space-lg max-w-md mx-auto px-6">
         <div className="flex flex-col items-center text-center mb-space-lg pt-4">
-          <div className="w-12 h-12 rounded-full bg-primary flex items-center justify-center p-2 mb-space-sm shadow-[inset_0_0.5px_0_0_rgba(255,255,255,0.25)]">
-            <span className="material-symbols-outlined text-[24px] text-on-primary">home_pin</span>
-          </div>
-          <span className="font-label-sm text-label-sm uppercase tracking-widest text-ink-secondary mb-1">
-            homers. living
-          </span>
-          <h1 className="font-headline-xl-mobile text-headline-xl-mobile text-ink-primary font-semibold tracking-tight max-w-[280px]">
-            Tìm không gian sống lý tưởng của bạn
+          <Link href="/" className="mb-3.5 inline-flex items-center justify-center group">
+            <img
+              src="/logo.svg"
+              alt="Homers"
+              className="h-10 sm:h-11 w-auto object-contain transition-transform group-hover:scale-[1.02]"
+            />
+          </Link>
+          <h1 className="font-headline-xl-mobile text-[22px] sm:text-[26px] leading-[1.32] text-ink-primary font-bold tracking-tight">
+            Tìm không gian sống
+            <br />
+            lý tưởng của bạn
           </h1>
         </div>
 
