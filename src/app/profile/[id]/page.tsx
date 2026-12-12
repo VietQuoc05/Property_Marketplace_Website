@@ -191,13 +191,13 @@ export default function UserProfilePage() {
 
   return (
     <div className="flex flex-col min-h-screen bg-surface">
-      <main className="flex-1 max-w-6xl 2xl:max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-16 flex flex-col gap-6">
-        {/* Profile Card with Back button on the left (outside component width) */}
+      <main className="flex-1 max-w-6xl 2xl:max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 pt-3 sm:pt-4 pb-10 md:pb-16 flex flex-col gap-5 sm:gap-6">
+        {/* Profile Card with Back button */}
         <div className="relative w-full">
           <button
             type="button"
             onClick={() => router.back()}
-            className="absolute -left-12 sm:-left-13 top-1 shrink-0 w-10 h-10 rounded-full bg-surface-card border border-border-subtle hover:bg-surface-container text-ink-primary shadow-xs flex items-center justify-center transition-all cursor-pointer hover:-translate-x-0.5 active:scale-95 z-10"
+            className="mb-3 md:mb-0 md:absolute md:-left-12 lg:-left-13 md:top-1 shrink-0 w-10 h-10 rounded-full bg-surface-card border border-border-subtle hover:bg-surface-container text-ink-primary shadow-xs flex items-center justify-center transition-all cursor-pointer hover:-translate-x-0.5 active:scale-95 z-10"
             title="Quay lại"
           >
             <span className="material-symbols-outlined text-[20px]">arrow_back</span>
@@ -313,8 +313,8 @@ export default function UserProfilePage() {
           </div>
 
           {listingsLoading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 mt-1">
-              {[1, 2, 3].map((i) => (
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-5 mt-1">
+              {[1, 2, 3, 4].map((i) => (
                 <ListingCardSkeleton key={i} />
               ))}
             </div>
@@ -325,7 +325,7 @@ export default function UserProfilePage() {
               <span className="text-xs text-ink-tertiary">Người dùng này hiện chưa đăng tin bất động sản nào.</span>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 mt-1">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-5 mt-1">
               {listings.map((item) => {
                 const isRent = item.saleType === 'RENT';
                 const priceNum = isRent ? Number(item.monthlyRent || 0) : Number(item.salePrice || 0);
@@ -372,8 +372,10 @@ export default function UserProfilePage() {
                     isFavorite={favoriteIds.has(item.id)}
                     onFavoriteToggle={() => handleFavoriteToggle(item.id)}
                     onClick={(id) => {
-                      if (typeof window !== 'undefined') {
+                      if (typeof window !== 'undefined' && window.innerWidth >= 768) {
                         window.open(`/listings/${id}`, '_blank', 'noopener,noreferrer');
+                      } else {
+                        router.push(`/listings/${id}`);
                       }
                     }}
                     onHostClick={(hId) => {

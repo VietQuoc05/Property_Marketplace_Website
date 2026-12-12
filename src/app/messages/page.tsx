@@ -1642,7 +1642,7 @@ function MessagesContent() {
     : undefined;
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-surface">
+    <div className="flex h-[calc(100dvh-60px)] md:h-screen w-full overflow-hidden bg-surface">
       {/* ============================================================ */}
       {/* CỘT TRÁI: Danh sách các đoạn chat (Instagram Style)          */}
       {/* ============================================================ */}

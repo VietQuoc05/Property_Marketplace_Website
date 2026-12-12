@@ -54,6 +54,7 @@ export default function Home() {
   const [selectedFilter, setSelectedFilter] = useState('Tất cả');
   const [user, setUser] = useState<{ fullName?: string; avatarUrl?: string } | null>(null);
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
+  const [unreadNotifCount, setUnreadNotifCount] = useState(0);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [networkError, setNetworkError] = useState(false);
 
@@ -75,7 +76,32 @@ export default function Home() {
       searchInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
 
+    const handleNotifCount = (e: Event) => {
+      const custom = e as CustomEvent<{ unreadCount?: number }>;
+      if (typeof custom.detail?.unreadCount === 'number') {
+        setUnreadNotifCount(custom.detail.unreadCount);
+      }
+    };
+
     window.addEventListener('haven:focus-search', handleFocusSearch);
+    window.addEventListener('haven:notifications-count', handleNotifCount);
+
+    // Fetch initial unread notification count for mobile header heart badge
+    const token =
+      typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
+    if (token) {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+      fetch(`${apiUrl}/notifications`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data && typeof data.unreadCount === 'number') {
+            setUnreadNotifCount(data.unreadCount);
+          }
+        })
+        .catch(() => {});
+    }
 
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
@@ -86,6 +112,7 @@ export default function Home() {
 
     return () => {
       window.removeEventListener('haven:focus-search', handleFocusSearch);
+      window.removeEventListener('haven:notifications-count', handleNotifCount);
     };
   }, []);
 
@@ -521,16 +548,16 @@ export default function Home() {
   if (checkingAuth) {
     return (
       <div className="flex flex-col min-h-screen bg-surface">
-        <main className="flex-1 w-full pt-4 pb-16 max-w-[1800px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8">
+        <main className="flex-1 w-full pt-3 sm:pt-4 pb-16 max-w-[1800px] 2xl:max-w-[1920px] mx-auto px-3 sm:px-6 lg:px-8">
           {/* Sticky Search & Filter Bar */}
-          <section className="sticky top-0 z-30 bg-surface/95 backdrop-blur-md pt-2 pb-3 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 border-b border-border-subtle/60">
-            <div className="w-fit max-w-full">
+          <section className="sticky top-0 z-30 bg-surface/95 backdrop-blur-md pt-2 pb-2.5 -mx-3 sm:-mx-6 lg:-mx-8 px-3 sm:px-6 lg:px-8 border-b border-border-subtle/60">
+            <div className="w-full md:w-fit max-w-full">
               <div className="flex items-center gap-2 w-full">
-                <div className="flex-1 min-w-0 flex items-center bg-surface-card rounded-full px-3.5 py-2 shadow-[inset_0_1px_2px_rgba(28,28,28,0.03)] border border-border-subtle">
-                  <span className="material-symbols-outlined text-ink-tertiary text-[20px] mr-2 select-none flex-shrink-0">
+                <div className="flex-1 min-w-0 h-10 flex items-center bg-surface-card rounded-full pl-3.5 pr-1.5 sm:px-3.5 shadow-[inset_0_1px_2px_rgba(28,28,28,0.03)] border border-border-subtle">
+                  <span className="material-symbols-outlined text-ink-tertiary text-[19px] mr-2 select-none flex-shrink-0">
                     search
                   </span>
-                  <div className="h-4 bg-surface-container rounded w-48 animate-pulse" />
+                  <div className="h-4 bg-surface-container rounded w-40 sm:w-48 animate-pulse" />
                 </div>
                 <div className="h-10 w-10 rounded-full bg-surface-card border border-border-subtle flex items-center justify-center animate-pulse flex-shrink-0" />
               </div>
@@ -547,8 +574,8 @@ export default function Home() {
             </div>
           </section>
 
-          {/* Skeleton Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-4.5 lg:gap-5 mt-8">
+          {/* Skeleton Grid (2xN on mobile, 3xN on md, 4xN on lg) */}
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4.5 lg:gap-5 mt-5 sm:mt-8">
             {Array.from({ length: 8 }).map((_, i) => (
               <ListingCardSkeleton key={`auth-skeleton-${i}`} />
             ))}
@@ -587,13 +614,13 @@ export default function Home() {
 
   return (
     <div className="flex flex-col min-h-screen bg-surface">
-      <main className="flex-1 w-full pt-4 pb-16 max-w-[1800px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8">
+      <main className="flex-1 w-full pt-2 sm:pt-4 pb-8 md:pb-16 max-w-[1800px] 2xl:max-w-[1920px] mx-auto px-3 sm:px-6 lg:px-8">
         {/* Sticky Search & Filter Bar */}
-        <section className="sticky top-0 z-30 bg-surface/95 backdrop-blur-md pt-2 pb-3 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 border-b border-border-subtle/60">
-          <div className="w-fit max-w-full">
+        <section className="sticky top-0 z-30 bg-surface/95 backdrop-blur-md pt-2 pb-2.5 -mx-3 sm:-mx-6 lg:-mx-8 px-3 sm:px-6 lg:px-8 border-b border-border-subtle/60">
+          <div className="w-full md:w-fit max-w-full">
             <div className="flex items-center gap-2 w-full">
-              <div className="flex-1 min-w-0 flex items-center bg-surface-card rounded-full px-3.5 py-2 shadow-[inset_0_1px_2px_rgba(28,28,28,0.03)] border border-border-subtle focus-within:border-ink-primary transition-all">
-                <span className="material-symbols-outlined text-ink-tertiary text-[20px] mr-2 select-none flex-shrink-0">
+              <div className="flex-1 min-w-0 h-10 flex items-center bg-surface-card rounded-full pl-3 pr-1.5 md:px-3.5 shadow-[inset_0_1px_2px_rgba(28,28,28,0.03)] border border-border-subtle focus-within:border-ink-primary transition-all">
+                <span className="material-symbols-outlined text-ink-tertiary text-[19px] md:text-[20px] mr-2 select-none flex-shrink-0">
                   search
                 </span>
                 <input
@@ -610,11 +637,12 @@ export default function Home() {
                       fetchFeedListings(currentType, activeFilters, searchTerm);
                     }
                   }}
-                  placeholder="Tìm kiếm khu vực, quận, dự án căn hộ..."
-                  className="w-full bg-transparent font-body-md text-body-md text-ink-primary placeholder:text-ink-tertiary outline-none min-w-0"
+                  placeholder="Tìm khu vực, quận, dự án..."
+                  className="w-full bg-transparent font-body-md text-[13px] sm:text-body-md text-ink-primary placeholder:text-ink-tertiary outline-none min-w-0"
                 />
                 {searchTerm && (
-                  <button 
+                  <button
+                    type="button"
                     onClick={() => {
                       setSearchTerm('');
                       const currentType =
@@ -629,16 +657,50 @@ export default function Home() {
                     <span className="material-symbols-outlined text-[16px]">close</span>
                   </button>
                 )}
+
+                {/* Mobile embedded filter button inside search pill (matches Mobile App) */}
+                <button
+                  type="button"
+                  onClick={() => setIsFilterOpen(true)}
+                  aria-label="Mở bộ lọc chi tiết"
+                  className="md:hidden h-7 w-7 rounded-full bg-primary text-on-primary flex items-center justify-center flex-shrink-0 ml-1 active:scale-95 transition-transform relative cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[15px]">tune</span>
+                  {hasActiveFilters && (
+                    <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-accent-warm border-2 border-surface-card" />
+                  )}
+                </button>
               </div>
-              
+
+              {/* Desktop external filter button */}
               <button
+                type="button"
                 onClick={() => setIsFilterOpen(true)}
                 aria-label="Mở bộ lọc chi tiết"
-                className="h-10 w-10 rounded-full bg-primary text-on-primary flex items-center justify-center flex-shrink-0 shadow-[inset_0_0.5px_0_0_rgba(255,255,255,0.25),0_2px_6px_rgba(0,0,0,0.12)] active:scale-95 transition-transform relative"
+                className="hidden md:flex h-10 w-10 rounded-full bg-primary text-on-primary items-center justify-center flex-shrink-0 shadow-[inset_0_0.5px_0_0_rgba(255,255,255,0.25),0_2px_6px_rgba(0,0,0,0.12)] active:scale-95 transition-transform relative cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[20px]">tune</span>
                 {hasActiveFilters && (
-                  <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-accent-warm border-2 border-surface"></span>
+                  <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-accent-warm border-2 border-surface" />
+                )}
+              </button>
+
+              {/* Mobile Heart Notifications button right next to searchbar (matches Mobile App) */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (typeof window !== 'undefined') {
+                    window.dispatchEvent(new Event('haven:toggle-notifications'));
+                  }
+                }}
+                aria-label="Thông báo"
+                className="md:hidden h-10 w-10 rounded-full bg-surface-card border border-border-subtle text-ink-primary flex items-center justify-center flex-shrink-0 active:scale-95 transition-all relative cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[20px]">favorite_border</span>
+                {unreadNotifCount > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-accent-warm text-white text-[9px] font-bold flex items-center justify-center leading-none shadow-xs ring-2 ring-surface">
+                    {unreadNotifCount > 99 ? '99+' : unreadNotifCount}
+                  </span>
                 )}
               </button>
             </div>
@@ -677,9 +739,9 @@ export default function Home() {
         </section>
 
         {/* Content Section */}
-        <div className="flex flex-col gap-2.5 pt-2.5">
+        <div className="flex flex-col gap-2.5 pt-3">
           <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="font-headline-md text-headline-md text-ink-primary font-semibold">
+            <h1 className="font-headline-md text-[20px] sm:text-headline-md text-ink-primary font-bold sm:font-semibold">
               Gợi ý cho bạn hôm nay
             </h1>
 
@@ -705,8 +767,8 @@ export default function Home() {
             )}
           </div>
 
-          {/* Listing Cards Grid (4xN) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4 mt-1">
+          {/* Listing Cards Grid (2xN on Mobile, 3xN on Tablet, 4xN on Desktop) */}
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4 mt-1">
             {loadingListings ? (
               Array.from({ length: 8 }).map((_, i) => (
                 <ListingCardSkeleton key={`feed-skeleton-${i}`} />
@@ -764,8 +826,10 @@ export default function Home() {
                     compact={true}
                     onFavoriteToggle={(id) => handleFavoriteToggle(id, favoriteIds.has(item.id))}
                     onClick={(id) => {
-                      if (typeof window !== 'undefined') {
+                      if (typeof window !== 'undefined' && window.innerWidth >= 768) {
                         window.open(`/listings/${id}`, '_blank', 'noopener,noreferrer');
+                      } else {
+                        router.push(`/listings/${id}`);
                       }
                     }}
                     onHostClick={(hId) => {

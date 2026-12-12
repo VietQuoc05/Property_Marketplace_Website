@@ -203,7 +203,7 @@ export const ListingCard: React.FC<ListingCardProps> = ({
   const handleCardClick = () => {
     if (onClick) {
       onClick(id);
-    } else if (typeof window !== 'undefined') {
+    } else if (typeof window !== 'undefined' && window.innerWidth >= 768) {
       window.open(`/listings/${id}`, '_blank', 'noopener,noreferrer');
     } else {
       router.push(`/listings/${id}`);
@@ -240,13 +240,13 @@ export const ListingCard: React.FC<ListingCardProps> = ({
     return (
       <article
         onClick={handleCardClick}
-        className="bg-surface-card rounded-2xl overflow-hidden shadow-[0_2px_8px_rgba(28,28,28,0.04)] border border-border-subtle flex flex-col transition-all hover:shadow-[0_8px_20px_rgba(28,28,28,0.08)] cursor-pointer hover:-translate-y-0.5 group"
+        className="bg-surface-card rounded-xl sm:rounded-2xl overflow-hidden shadow-[0_1px_4px_rgba(28,28,28,0.04)] sm:shadow-[0_2px_8px_rgba(28,28,28,0.04)] border border-border-subtle flex flex-col h-full transition-all hover:shadow-[0_8px_20px_rgba(28,28,28,0.08)] cursor-pointer hover:-translate-y-0.5 group"
       >
-        {/* Compact Hero Image */}
+        {/* Compact Hero Image (4:3 on mobile 2xN grid, 16:9 on tablet/desktop) */}
         <div
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
-          className="relative w-full aspect-[16/9] overflow-hidden bg-surface-container select-none group/media"
+          className="relative w-full aspect-[4/3] sm:aspect-[16/9] overflow-hidden bg-surface-container select-none group/media"
         >
           <img
             key={displayImage}
@@ -258,7 +258,7 @@ export const ListingCard: React.FC<ListingCardProps> = ({
           {/* Category / Property Type Badge (Top Right of Image) */}
           {categoryBadge && (
             <span
-              className={`absolute top-2.5 right-2.5 z-20 font-semibold text-[0.6875rem] px-2.5 py-0.5 rounded-full shadow-sm pointer-events-none ${
+              className={`absolute top-2 right-2 sm:top-2.5 sm:right-2.5 z-20 font-semibold text-[10px] sm:text-[0.6875rem] px-2 sm:px-2.5 py-0.5 rounded-full shadow-sm pointer-events-none ${
                 tag?.includes('từ chối')
                   ? 'bg-rose-500 text-white'
                   : tag?.includes('kiểm duyệt')
@@ -272,19 +272,19 @@ export const ListingCard: React.FC<ListingCardProps> = ({
 
           {/* Dealable Badge (Top Left of Image if present) */}
           {isDealable && (
-            <span className="absolute top-2.5 left-2.5 z-20 font-semibold text-[0.625rem] text-white bg-black/60 backdrop-blur-md px-2 py-0.5 rounded-full shadow-xs pointer-events-none border border-white/10">
+            <span className="absolute top-2 left-2 sm:top-2.5 sm:left-2.5 z-20 font-semibold text-[9px] sm:text-[0.625rem] text-white bg-black/60 backdrop-blur-md px-1.5 sm:px-2 py-0.5 rounded-full shadow-xs pointer-events-none border border-white/10">
               Thương lượng
             </span>
           )}
 
-          {/* Navigation Arrows on Hover */}
+          {/* Navigation Arrows on Hover (Desktop/Tablet) */}
           {totalImages > 1 && (
             <>
               <button
                 type="button"
                 aria-label="Ảnh trước"
                 onClick={handlePrevImage}
-                className="absolute left-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-surface-card/90 hover:bg-surface-card text-ink-primary backdrop-blur-md shadow-xs flex items-center justify-center transition-all opacity-0 group-hover/media:opacity-100 hover:scale-105 active:scale-95 z-20 border border-white/20"
+                className="hidden sm:flex absolute left-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-surface-card/90 hover:bg-surface-card text-ink-primary backdrop-blur-md shadow-xs items-center justify-center transition-all opacity-0 group-hover/media:opacity-100 hover:scale-105 active:scale-95 z-20 border border-white/20"
               >
                 <span className="material-symbols-outlined text-[0.9375rem]">chevron_left</span>
               </button>
@@ -292,7 +292,7 @@ export const ListingCard: React.FC<ListingCardProps> = ({
                 type="button"
                 aria-label="Ảnh kế tiếp"
                 onClick={handleNextImage}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-surface-card/90 hover:bg-surface-card text-ink-primary backdrop-blur-md shadow-xs flex items-center justify-center transition-all opacity-0 group-hover/media:opacity-100 hover:scale-105 active:scale-95 z-20 border border-white/20"
+                className="hidden sm:flex absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-surface-card/90 hover:bg-surface-card text-ink-primary backdrop-blur-md shadow-xs items-center justify-center transition-all opacity-0 group-hover/media:opacity-100 hover:scale-105 active:scale-95 z-20 border border-white/20"
               >
                 <span className="material-symbols-outlined text-[0.9375rem]">chevron_right</span>
               </button>
@@ -301,34 +301,49 @@ export const ListingCard: React.FC<ListingCardProps> = ({
 
           {/* Photo Counter Badge (Bottom Right) */}
           {totalImages > 0 && (
-            <div className="absolute bottom-2 right-2 bg-black/60 backdrop-blur-md text-white text-[0.625rem] font-semibold px-2 py-0.5 rounded-full shadow-xs flex items-center justify-center z-10 pointer-events-none tracking-wide border border-white/10">
+            <div className="absolute bottom-1.5 right-1.5 sm:bottom-2 sm:right-2 bg-black/75 sm:bg-black/60 backdrop-blur-md text-white text-[10px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full shadow-xs flex items-center justify-center z-10 pointer-events-none tracking-wide border border-white/10">
               <span>{safeIndex + 1}/{totalImages}</span>
             </div>
           )}
         </div>
 
         {/* Card Body */}
-        <div className="p-3 xl:p-3.5 flex flex-col gap-1.5 flex-1 justify-between">
+        <div className="p-2.5 sm:p-3 xl:p-3.5 flex flex-col gap-1 sm:gap-1.5 flex-1 justify-between">
           <div className="flex flex-col gap-0.5">
-            {/* Row 1: Title */}
-            <h3 
-              className="font-semibold text-ink-primary text-[0.875rem] line-clamp-1 hover:text-accent-warm transition-colors leading-snug" 
+            {/* Row 1: Title (2 lines on mobile 2xN grid, 1 line on wide cards) */}
+            <h3
+              className="font-semibold text-ink-primary text-[13px] sm:text-[0.875rem] line-clamp-2 sm:line-clamp-1 hover:text-accent-warm transition-colors leading-[1.3] sm:leading-snug"
               title={title}
             >
               {title}
             </h3>
 
-            {/* Row 2: Location (Pin icon + Location text) */}
-            <p className="flex items-center gap-1 text-ink-secondary text-xs line-clamp-1 pt-0.5">
-              <span className="material-symbols-outlined text-[0.875rem] text-ink-tertiary shrink-0">
+            {/* Row 2: Location */}
+            <p className="flex items-center gap-0.5 sm:gap-1 text-ink-secondary text-[11px] sm:text-xs line-clamp-1 pt-0.5">
+              <span className="hidden sm:inline-block material-symbols-outlined text-[0.875rem] text-ink-tertiary shrink-0">
                 location_on
               </span>
               <span className="truncate">{location}</span>
             </p>
           </div>
 
-          {/* Row 3: Price + Area (Left) & Time Ago + Save + Share Buttons (Bottom Right) */}
-          <div className="pt-0.5 flex items-center justify-between gap-1.5 flex-nowrap">
+          {/* Mobile 2xN Bottom Row (< sm): Price on left + Area on right (matches Mobile App PropertyGridCard) */}
+          <div className="flex sm:hidden items-baseline justify-between gap-1.5 pt-1">
+            <div className="flex items-baseline text-emerald-700 font-bold text-[12.5px] min-w-0 truncate">
+              <span className="truncate">{formattedPriceStr}</span>
+              {saleType === 'RENT' && (
+                <span className="text-[11px] font-semibold shrink-0">/{period}</span>
+              )}
+            </div>
+            {Boolean(area && Number(area) > 0) && (
+              <span className="text-[11px] text-ink-secondary font-medium whitespace-nowrap shrink-0">
+                {area}m²
+              </span>
+            )}
+          </div>
+
+          {/* Desktop / Tablet Bottom Row (>= sm): Price + Area (Left) & Time Ago + Save + Share (Right) */}
+          <div className="hidden sm:flex pt-0.5 items-center justify-between gap-1.5 flex-nowrap">
             <div className="flex items-baseline gap-1.5 min-w-0 overflow-hidden">
               <div className="flex items-baseline text-emerald-600 font-bold text-[0.9375rem] xl:text-base whitespace-nowrap truncate">
                 <span>{formattedPriceStr}</span>

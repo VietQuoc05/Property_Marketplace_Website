@@ -19,33 +19,31 @@ export function Skeleton({
  */
 export function ListingCardSkeleton({ compact = true }: { compact?: boolean }) {
   return (
-    <article className="bg-surface-card rounded-2xl overflow-hidden border border-border-subtle shadow-xs flex flex-col animate-pulse">
+    <article className="bg-surface-card rounded-xl sm:rounded-2xl overflow-hidden border border-border-subtle shadow-xs flex flex-col animate-pulse">
       {/* Hero Image Container */}
-      <div className="relative w-full aspect-[16/9] bg-surface-container">
+      <div className="relative w-full aspect-[4/3] sm:aspect-[16/9] bg-surface-container">
         {/* Category pill badge at top right */}
-        <div className="absolute top-2.5 right-2.5 h-5 w-16 rounded-full bg-surface-container-high/80" />
+        <div className="absolute top-2 right-2 sm:top-2.5 sm:right-2.5 h-5 w-14 sm:w-16 rounded-full bg-surface-container-high/80" />
       </div>
 
       {/* Card Body */}
-      <div className="p-3 sm:p-3.5 flex flex-col gap-1.5 flex-1 justify-between">
+      <div className="p-2.5 sm:p-3.5 flex flex-col gap-1.5 flex-1 justify-between">
         <div className="flex flex-col gap-1.5">
           {/* Row 1: Title */}
           <div className="h-4 bg-surface-container-high/90 rounded-md w-4/5" />
 
           {/* Row 2: Location */}
           <div className="flex items-center gap-1.5 mt-0.5">
-            <div className="w-3.5 h-3.5 rounded-full bg-surface-container-high/70 shrink-0" />
-            <div className="h-3 bg-surface-container rounded w-1/2" />
+            <div className="hidden sm:block w-3.5 h-3.5 rounded-full bg-surface-container-high/70 shrink-0" />
+            <div className="h-3 bg-surface-container rounded w-3/5 sm:w-1/2" />
           </div>
         </div>
 
         {/* Row 3: Price + Area & Save/Share buttons */}
         <div className="pt-1 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div className="h-5 bg-surface-container-high/90 rounded w-24" />
-            <div className="h-4 bg-surface-container rounded w-10" />
-          </div>
-          <div className="flex items-center gap-2">
+          <div className="h-4 sm:h-5 bg-surface-container-high/90 rounded w-20 sm:w-24" />
+          <div className="h-3.5 sm:hidden bg-surface-container rounded w-9" />
+          <div className="hidden sm:flex items-center gap-2">
             <div className="w-8.5 h-8.5 sm:w-9 sm:h-9 rounded-full bg-surface-container-high/80" />
             <div className="w-8.5 h-8.5 sm:w-9 sm:h-9 rounded-full bg-surface-container-high/80" />
           </div>
@@ -165,7 +163,11 @@ export function ProfileSkeleton({ isOwn = false }: { isOwn?: boolean }) {
       <main className="flex-1 max-w-6xl 2xl:max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-16 flex flex-col gap-6">
         {/* Profile Card Layout */}
         <div className="relative w-full">
-          <div className="absolute -left-12 sm:-left-13 top-1 w-10 h-10 rounded-full bg-surface-card border border-border-subtle animate-pulse shrink-0" />
+          <div
+            className={`${
+              isOwn ? 'hidden md:block' : 'mb-3 md:mb-0'
+            } md:absolute md:-left-12 lg:-left-13 md:top-1 w-10 h-10 rounded-full bg-surface-card border border-border-subtle animate-pulse shrink-0`}
+          />
           <div className="w-full bg-surface-card rounded-2xl p-6 sm:p-7 border border-border-subtle shadow-sm flex flex-col gap-6 animate-pulse">
           {/* Header row */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
@@ -221,8 +223,8 @@ export function ProfileSkeleton({ isOwn = false }: { isOwn?: boolean }) {
         ) : (
           <div className="flex flex-col gap-3.5 mt-2 animate-pulse">
             <div className="h-6 bg-surface-container rounded-md w-52" />
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
-              {[1, 2, 3].map((i) => (
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-5">
+              {[1, 2, 3, 4].map((i) => (
                 <ListingCardSkeleton key={i} />
               ))}
             </div>
@@ -238,7 +240,7 @@ export function ProfileSkeleton({ isOwn = false }: { isOwn?: boolean }) {
  */
 export function MessagesSkeleton() {
   return (
-    <div className="flex h-screen bg-surface overflow-hidden">
+    <div className="flex h-[calc(100dvh-60px)] md:h-screen bg-surface overflow-hidden">
       {/* Left Column: Conversations Sidebar */}
       <div className="w-full sm:w-80 md:w-96 border-r border-border-subtle bg-surface-card flex flex-col animate-pulse">
         <div className="p-4 border-b border-border-subtle flex flex-col gap-3">

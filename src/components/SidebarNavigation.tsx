@@ -100,6 +100,17 @@ export const SidebarNavigation: React.FC = () => {
     }
   };
 
+  // Broadcast unread notifications count so mobile Home header badge stays in sync
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('haven:notifications-count', {
+          detail: { unreadCount },
+        })
+      );
+    }
+  }, [unreadCount]);
+
   useEffect(() => {
     fetchCurrentUser();
     checkUnreadNotifications();
@@ -149,8 +160,21 @@ export const SidebarNavigation: React.FC = () => {
       checkUnreadMessages();
     };
 
+    const handleToggleNotifications = () => {
+      const token =
+        typeof window !== 'undefined'
+          ? localStorage.getItem('accessToken')
+          : null;
+      if (!token) {
+        router.push('/login');
+        return;
+      }
+      setIsNotifOpen((prev) => !prev);
+    };
+
     window.addEventListener('haven:user-updated', handleUserUpdate);
     window.addEventListener('haven:messages-updated', handleMessagesUpdate);
+    window.addEventListener('haven:toggle-notifications', handleToggleNotifications);
     window.addEventListener('focus', handleWindowFocus);
 
     return () => {
@@ -165,6 +189,7 @@ export const SidebarNavigation: React.FC = () => {
       clearInterval(msgInterval);
       window.removeEventListener('haven:user-updated', handleUserUpdate);
       window.removeEventListener('haven:messages-updated', handleMessagesUpdate);
+      window.removeEventListener('haven:toggle-notifications', handleToggleNotifications);
       window.removeEventListener('focus', handleWindowFocus);
     };
   }, []);
@@ -229,9 +254,32 @@ export const SidebarNavigation: React.FC = () => {
         : `${apiUrl}${user.avatarUrl}`
       : null;
 
+    const isHomeActive =
+      pathname === '/' ||
+      (!pathname.startsWith('/forum') &&
+        !pathname.startsWith('/my-listings') &&
+        !pathname.startsWith('/messages') &&
+        !pathname.startsWith('/create-listing') &&
+        !pathname.startsWith('/profile') &&
+        !pathname.startsWith('/listings') &&
+        !pathname.startsWith('/favorites') &&
+        !pathname.startsWith('/login') &&
+        !pathname.startsWith('/register') &&
+        !pathname.startsWith('/auth'));
+
+    const isForumActive = pathname?.startsWith('/forum');
+    const isCreateActive = pathname === '/create-listing';
+    const isMessagesActive = pathname?.startsWith('/messages');
+    const isProfileSectionActive =
+      pathname === '/profile' ||
+      pathname?.startsWith('/my-listings') ||
+      pathname?.startsWith('/favorites');
+    const hideMobileBottomNav = pathname?.startsWith('/listings/');
+
     return (
       <>
-        <aside className="fixed top-0 bottom-0 left-0 z-40 h-screen w-16 md:w-52 lg:w-56 bg-surface-card border-r border-border-subtle flex flex-col justify-between py-3.5 xl:py-5 px-2.5 md:px-3 select-none transition-all duration-200">
+        {/* Desktop & Tablet Left Sidebar (>= md) */}
+        <aside className="hidden md:flex fixed top-0 bottom-0 left-0 z-40 h-screen md:w-52 lg:w-56 bg-surface-card border-r border-border-subtle flex-col justify-between py-3.5 xl:py-5 px-3 select-none transition-all duration-200">
           {/* Top: Logo & Main Navigation List */}
           <div className="flex flex-col gap-3.5 xl:gap-5 flex-1 min-h-0">
             {/* Logo Area */}
@@ -633,17 +681,211 @@ export const SidebarNavigation: React.FC = () => {
             </span>
           </button>
         </div>
-      </aside >
+      </aside>
 
-        {/* Notification Modal */ }
-        < NotificationModal
-    isOpen = { isNotifOpen }
-    onClose = {() => {
-  setIsNotifOpen(false);
-  checkUnreadNotifications();
-}}
-onNotificationRead = { checkUnreadNotifications }
-  />
-    </>
-  );
+        {/* Mobile Bottom Navigation Bar (< md) matching Mobile App 5-tab layout */}
+        {!hideMobileBottomNav && (
+          <nav
+            aria-label="Điều hướng chính"
+            className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface-card/95 backdrop-blur-lg border-t border-border-subtle pb-safe select-none"
+          >
+            <div className="grid grid-cols-5 items-center h-[60px] px-1 max-w-lg mx-auto">
+              {/* 1. Trang chủ */}
+              <Link
+                href="/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  const targetUrl = getSavedFeedUrl();
+                  const currentUrl =
+                    window.location.pathname + window.location.search;
+                  if (currentUrl === targetUrl) {
+                    window.location.reload();
+                  } else {
+                    router.push(targetUrl);
+                  }
+                }}
+                className={`flex flex-col items-center justify-center gap-0.5 py-1 transition-colors ${
+                  isHomeActive ? 'text-ink-primary' : 'text-ink-secondary'
+                }`}
+              >
+                <div className="w-6 h-6 flex items-center justify-center">
+                  {isHomeActive ? (
+                    <svg className="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M22 22h-7.005v-5.455a2.997 2.997 0 0 0-2.997-2.997 2.997 2.997 0 0 0-2.998 2.997V22H2V11.543l10-9.543 10 9.543V22z" />
+                    </svg>
+                  ) : (
+                    <svg
+                      className="w-[22px] h-[22px]"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.1"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M9.005 16.545a2.997 2.997 0 0 1 2.997-2.997A2.997 2.997 0 0 1 15 16.545V22h7V11.543L12 2 2 11.543V22h7.005z" />
+                    </svg>
+                  )}
+                </div>
+                <span
+                  className={`text-[10px] leading-tight truncate ${
+                    isHomeActive ? 'font-bold' : 'font-medium'
+                  }`}
+                >
+                  Trang chủ
+                </span>
+              </Link>
+
+              {/* 2. Nhu cầu */}
+              <Link
+                href="/forum"
+                className={`flex flex-col items-center justify-center gap-0.5 py-1 transition-colors ${
+                  isForumActive ? 'text-ink-primary' : 'text-ink-secondary'
+                }`}
+              >
+                <div className="w-6 h-6 flex items-center justify-center">
+                  <svg
+                    className="w-[22px] h-[22px]"
+                    viewBox="0 0 24 24"
+                    fill={isForumActive ? 'currentColor' : 'none'}
+                    stroke="currentColor"
+                    strokeWidth="2.1"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                  </svg>
+                </div>
+                <span
+                  className={`text-[10px] leading-tight truncate ${
+                    isForumActive ? 'font-bold' : 'font-medium'
+                  }`}
+                >
+                  Nhu cầu
+                </span>
+              </Link>
+
+              {/* 3. Đăng tin */}
+              <Link
+                href={user ? '/create-listing' : '/login'}
+                className={`flex flex-col items-center justify-center gap-0.5 py-1 transition-colors ${
+                  isCreateActive ? 'text-ink-primary' : 'text-ink-secondary'
+                }`}
+              >
+                <div className="w-6 h-6 flex items-center justify-center">
+                  <svg
+                    className="w-[22px] h-[22px]"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={isCreateActive ? '2.5' : '2.1'}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <rect x="3" y="3" width="18" height="18" rx="5" ry="5" />
+                    <line x1="12" y1="8" x2="12" y2="16" />
+                    <line x1="8" y1="12" x2="16" y2="12" />
+                  </svg>
+                </div>
+                <span
+                  className={`text-[10px] leading-tight truncate ${
+                    isCreateActive ? 'font-bold' : 'font-medium'
+                  }`}
+                >
+                  Đăng tin
+                </span>
+              </Link>
+
+              {/* 4. Tin nhắn */}
+              <Link
+                href={user ? '/messages' : '/login'}
+                className={`flex flex-col items-center justify-center gap-0.5 py-1 transition-colors ${
+                  isMessagesActive ? 'text-ink-primary' : 'text-ink-secondary'
+                }`}
+              >
+                <div className="w-6 h-6 flex items-center justify-center relative">
+                  <svg
+                    className="w-[22px] h-[22px]"
+                    viewBox="0 0 24 24"
+                    fill={isMessagesActive ? 'currentColor' : 'none'}
+                    stroke="currentColor"
+                    strokeWidth="2.1"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <line x1="22" y1="2" x2="11" y2="13" />
+                    <polygon
+                      points="22 2 15 22 11 13 2 9 22 2"
+                      fill={isMessagesActive ? 'currentColor' : 'none'}
+                    />
+                  </svg>
+                  {!isMessagesActive && unreadMessagesCount > 0 && (
+                    <span className="absolute -top-1 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-accent-warm text-white text-[9px] font-bold flex items-center justify-center leading-none shadow-xs ring-2 ring-surface-card">
+                      {unreadMessagesCount > 9 ? '9+' : unreadMessagesCount}
+                    </span>
+                  )}
+                </div>
+                <span
+                  className={`text-[10px] leading-tight truncate ${
+                    isMessagesActive ? 'font-bold' : 'font-medium'
+                  }`}
+                >
+                  Tin nhắn
+                </span>
+              </Link>
+
+              {/* 5. Profile */}
+              <Link
+                href={user ? '/profile' : '/login'}
+                className={`flex flex-col items-center justify-center gap-0.5 py-1 transition-colors ${
+                  isProfileSectionActive ? 'text-ink-primary' : 'text-ink-secondary'
+                }`}
+              >
+                <div className="w-6 h-6 flex items-center justify-center">
+                  {fullAvatarUrl ? (
+                    <img
+                      src={fullAvatarUrl}
+                      alt={user?.fullName || 'Profile'}
+                      className={`w-[22px] h-[22px] rounded-full object-cover ${
+                        isProfileSectionActive
+                          ? 'ring-2 ring-ink-primary ring-offset-1'
+                          : 'ring-1 ring-border-subtle'
+                      }`}
+                    />
+                  ) : (
+                    <span
+                      className="material-symbols-outlined text-[23px]"
+                      style={
+                        isProfileSectionActive
+                          ? { fontVariationSettings: "'FILL' 1" }
+                          : undefined
+                      }
+                    >
+                      person
+                    </span>
+                  )}
+                </div>
+                <span
+                  className={`text-[10px] leading-tight truncate ${
+                    isProfileSectionActive ? 'font-bold' : 'font-medium'
+                  }`}
+                >
+                  Profile
+                </span>
+              </Link>
+            </div>
+          </nav>
+        )}
+
+        {/* Notification Modal */}
+        <NotificationModal
+          isOpen={isNotifOpen}
+          onClose={() => {
+            setIsNotifOpen(false);
+            checkUnreadNotifications();
+          }}
+          onNotificationRead={checkUnreadNotifications}
+        />
+      </>
+    );
 };

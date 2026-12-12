@@ -11,6 +11,7 @@ interface AppShellProps {
 export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   const pathname = usePathname();
   const isAuthPage = pathname?.startsWith('/login');
+  const isListingDetailPage = pathname?.startsWith('/listings/');
 
   if (isAuthPage) {
     return <>{children}</>;
@@ -19,7 +20,11 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   return (
     <div className="flex min-h-screen bg-surface">
       <SidebarNavigation />
-      <div className="flex-1 w-full pl-16 md:pl-52 lg:pl-56 min-h-screen flex flex-col transition-all duration-200">
+      <div
+        className={`flex-1 w-full pl-0 md:pl-52 lg:pl-56 ${
+          isListingDetailPage ? 'pb-0' : 'pb-[64px] md:pb-0'
+        } min-h-screen flex flex-col transition-all duration-200`}
+      >
         {children}
       </div>
     </div>

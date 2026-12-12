@@ -391,12 +391,12 @@ export default function ProfilePage() {
           className="hidden"
         />
 
-        {/* Profile Card with Back button on the left (outside component width) */}
+        {/* Profile Card with Back button on the left on desktop */}
         <div className="relative w-full">
           <button
             type="button"
             onClick={() => router.back()}
-            className="absolute -left-12 sm:-left-13 top-1 shrink-0 w-10 h-10 rounded-full bg-surface-card border border-border-subtle hover:bg-surface-container text-ink-primary shadow-xs flex items-center justify-center transition-all cursor-pointer hover:-translate-x-0.5 active:scale-95 z-10"
+            className="hidden md:flex absolute -left-12 lg:-left-13 top-1 shrink-0 w-10 h-10 rounded-full bg-surface-card border border-border-subtle hover:bg-surface-container text-ink-primary shadow-xs items-center justify-center transition-all cursor-pointer hover:-translate-x-0.5 active:scale-95 z-10"
             title="Quay lại"
           >
             <span className="material-symbols-outlined text-[20px]">arrow_back</span>
