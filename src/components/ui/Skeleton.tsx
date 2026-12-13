@@ -59,17 +59,19 @@ export function ListingCardSkeleton({ compact = true }: { compact?: boolean }) {
 export function ListingDetailSkeleton() {
   return (
     <div className="flex flex-col min-h-screen bg-surface">
-      <main className="flex-1 w-full pt-4 sm:pt-6 pb-20 max-w-6xl xl:max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+      <main className="flex-1 w-full pt-3 sm:pt-6 pb-20 max-w-6xl xl:max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 lg:gap-8 items-start">
           {/* Left Column: Media Gallery */}
-          <div className="lg:col-span-7 xl:col-span-7 lg:sticky lg:top-6 flex items-start gap-3 sm:gap-4">
-            {/* Back button */}
-            <div className="shrink-0 w-10 h-10 rounded-full bg-surface-card border border-border-subtle animate-pulse mt-1" />
+          <div className="lg:col-span-7 xl:col-span-7 flex items-start gap-3 sm:gap-4">
+            {/* Desktop Back button */}
+            <div className="hidden lg:block shrink-0 w-10 h-10 rounded-full bg-surface-card border border-border-subtle animate-pulse mt-1" />
 
             {/* Gallery content */}
             <div className="flex-1 min-w-0 flex flex-col gap-3">
               {/* Main Hero Image */}
-              <div className="w-full aspect-[4/3] rounded-2xl bg-surface-container border border-border-subtle animate-pulse" />
+              <div className="relative w-full aspect-[4/3] rounded-2xl bg-surface-container border border-border-subtle animate-pulse">
+                <div className="lg:hidden absolute top-3.5 left-3.5 w-10 h-10 rounded-full bg-surface-card/80" />
+              </div>
 
               {/* Thumbnails */}
               <div className="flex items-center gap-2.5 py-1">

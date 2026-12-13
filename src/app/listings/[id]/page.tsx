@@ -371,19 +371,27 @@ export default function ListingDetailPage() {
 
   const isCommercialOrLand = listing.listingType === 'OFFICE' || listing.listingType === 'LAND';
 
+  const handleGoBack = () => {
+    if (typeof window !== 'undefined' && window.history.length > 1) {
+      router.back();
+    } else {
+      router.push('/');
+    }
+  };
+
   return (
     <div className="flex flex-col min-h-screen bg-surface">
-      <main className="flex-1 w-full pt-4 sm:pt-6 pb-20 max-w-6xl xl:max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <main className="flex-1 w-full pt-3 sm:pt-6 pb-20 max-w-6xl xl:max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         {/* 2-Column Responsive Layout: Left = Media Gallery with Back Button, Right = Listing Information */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 lg:gap-8 items-start">
           {/* Left Column: Back button + Gallery + Detailed Description */}
           <div className="lg:col-span-7 xl:col-span-7 flex items-start gap-3 sm:gap-4">
-            {/* Back button to the left of the image */}
+            {/* Desktop Back button to the left of the image (>= lg only, so mobile/tablet stays full-width) */}
             <button
               type="button"
               aria-label="Quay lại"
-              onClick={() => router.back()}
-              className="shrink-0 w-10 h-10 rounded-full bg-surface-card border border-border-subtle hover:bg-surface-container text-ink-primary shadow-xs flex items-center justify-center transition-all cursor-pointer hover:-translate-x-0.5 active:scale-95 mt-1"
+              onClick={handleGoBack}
+              className="hidden lg:flex shrink-0 w-10 h-10 rounded-full bg-surface-card border border-border-subtle hover:bg-surface-container text-ink-primary shadow-xs items-center justify-center transition-all cursor-pointer hover:-translate-x-0.5 active:scale-95 mt-1"
               title="Quay lại"
             >
               <span className="material-symbols-outlined text-[20px]">arrow_back</span>
@@ -399,6 +407,17 @@ export default function ListingDetailPage() {
                   alt={listing.title}
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.01]"
                 />
+
+                {/* Mobile/Tablet Back Button overlaid at top-left corner of image (mirrors Bookmark button) */}
+                <button
+                  type="button"
+                  aria-label="Quay lại"
+                  onClick={handleGoBack}
+                  title="Quay lại"
+                  className="lg:hidden absolute top-3.5 left-3.5 w-10 h-10 rounded-full bg-surface-card/90 hover:bg-surface-card backdrop-blur-md border border-border-subtle text-ink-primary flex items-center justify-center transition-all shadow-md active:scale-90 z-20 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[20px]">arrow_back</span>
+                </button>
 
                 {/* Save / Bookmark Button at top-right corner of image (icon only) */}
                 <button
@@ -504,13 +523,13 @@ export default function ListingDetailPage() {
                 </h1>
 
                 {/* Price & Property Type + Save Button Row */}
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-baseline gap-2 min-w-0">
-                    <span className="font-headline-lg text-headline-lg font-bold text-emerald-600 text-2xl sm:text-3xl">
+                <div className="flex items-center justify-between gap-2 sm:gap-3">
+                  <div className="flex items-baseline gap-1.5 sm:gap-2 min-w-0">
+                    <span className="font-headline-lg text-headline-lg font-bold text-emerald-600 text-[22px] sm:text-3xl whitespace-nowrap">
                       {formattedPriceStr}
                     </span>
                     {isRent && (
-                      <span className="font-body-md text-body-md text-ink-secondary">/tháng</span>
+                      <span className="font-body-md text-sm sm:text-body-md text-ink-secondary whitespace-nowrap">/tháng</span>
                     )}
                   </div>
 
