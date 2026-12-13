@@ -629,7 +629,7 @@ export default function ProfilePage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
             {[
               { label: 'Tin đăng của tôi', icon: 'real_estate_agent', desc: 'Quản lý căn hộ đang cho thuê', href: '/my-listings' },
-              { label: 'Căn hộ đã lưu', icon: 'favorite', desc: 'Xem danh sách tin yêu thích', href: '/favorites' },
+              { label: 'Tin đăng đã lưu', icon: 'bookmark_nav', desc: 'Xem danh sách tin yêu thích', href: '/favorites' },
               { label: 'Hợp đồng thuê của tôi', icon: 'description', desc: 'Quản lý hợp đồng & lời mời', href: '#' },
               { label: 'Yêu cầu thuê đã gửi', icon: 'send', desc: 'Lịch sử quan tâm căn hộ', href: '#' },
               { label: 'Cài đặt tài khoản', icon: 'settings', desc: 'Bảo mật & thông báo', href: '#' },
@@ -642,7 +642,21 @@ export default function ProfilePage() {
                   className="flex items-center gap-3.5 p-4 bg-surface-card rounded-xl border border-border-subtle hover:bg-surface-container hover:border-border-strong transition-all text-left shadow-sm group"
                 >
                   <div className="w-10 h-10 rounded-full bg-surface-container group-hover:bg-primary/10 group-hover:text-primary transition-colors flex items-center justify-center text-ink-primary shrink-0">
-                    <span className="material-symbols-outlined text-[20px]">{item.icon}</span>
+                    {item.icon === 'bookmark_nav' ? (
+                      <svg
+                        className="w-[19px] h-[19px]"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.1"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                      </svg>
+                    ) : (
+                      <span className="material-symbols-outlined text-[20px]">{item.icon}</span>
+                    )}
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="font-label-md text-label-md text-ink-primary font-semibold group-hover:text-primary transition-colors truncate">
