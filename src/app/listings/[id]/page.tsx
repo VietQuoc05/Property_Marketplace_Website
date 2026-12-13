@@ -496,9 +496,9 @@ export default function ListingDetailPage() {
                 </div>
               )}
 
-              {/* Description Section (below listing images) */}
+              {/* Desktop Description Section (below listing images on >= lg) */}
               {listing.description && (
-                <div className="mt-1 bg-surface-card rounded-2xl p-5 sm:p-6 border border-border-subtle shadow-sm flex flex-col gap-2.5">
+                <div className="hidden lg:flex mt-1 bg-surface-card rounded-2xl p-5 sm:p-6 border border-border-subtle shadow-sm flex-col gap-2.5">
                   <h2 className="font-headline-sm font-semibold text-base text-ink-primary flex items-center gap-2">
                     <span className="material-symbols-outlined text-[20px] text-accent-warm">
                       description
@@ -614,6 +614,21 @@ export default function ListingDetailPage() {
                   ) : null}
                 </div>
               </div>
+
+              {/* Mobile/Tablet Description Section (< lg: placed below Title & PN, WC, Diện tích) */}
+              {listing.description && (
+                <div className="lg:hidden flex flex-col gap-2 pt-4 border-t border-border-subtle">
+                  <h2 className="font-headline-sm font-semibold text-base text-ink-primary flex items-center gap-2">
+                    <span className="material-symbols-outlined text-[20px] text-accent-warm">
+                      description
+                    </span>
+                    Mô tả chi tiết
+                  </h2>
+                  <p className="font-body-md text-ink-primary leading-relaxed whitespace-pre-line text-sm sm:text-base">
+                    {listing.description}
+                  </p>
+                </div>
+              )}
 
               {/* Amenities Section */}
               {listing.amenities && listing.amenities.some((itemKey) => Boolean(amenityLabels[itemKey])) && (
