@@ -192,12 +192,12 @@ export default function UserProfilePage() {
   return (
     <div className="flex flex-col min-h-screen bg-surface">
       <main className="flex-1 max-w-6xl 2xl:max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 pt-3 sm:pt-4 pb-10 md:pb-16 flex flex-col gap-5 sm:gap-6">
-        {/* Profile Card with Back button */}
+        {/* Profile Card with Back button on desktop */}
         <div className="relative w-full">
           <button
             type="button"
             onClick={() => router.back()}
-            className="mb-3 md:mb-0 md:absolute md:-left-12 lg:-left-13 md:top-1 shrink-0 w-10 h-10 rounded-full bg-surface-card border border-border-subtle hover:bg-surface-container text-ink-primary shadow-xs flex items-center justify-center transition-all cursor-pointer hover:-translate-x-0.5 active:scale-95 z-10"
+            className="hidden md:flex absolute -left-12 lg:-left-13 top-1 shrink-0 w-10 h-10 rounded-full bg-surface-card border border-border-subtle hover:bg-surface-container text-ink-primary shadow-xs items-center justify-center transition-all cursor-pointer hover:-translate-x-0.5 active:scale-95 z-10"
             title="Quay lại"
           >
             <span className="material-symbols-outlined text-[20px]">arrow_back</span>
