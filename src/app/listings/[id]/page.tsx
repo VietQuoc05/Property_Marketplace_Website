@@ -33,6 +33,8 @@ interface ListingDetail {
     fullName?: string;
     email?: string;
     phone?: string;
+    hidePhone?: boolean;
+    hideEmail?: boolean;
     avatarUrl?: string;
     bio?: string;
   };
@@ -70,6 +72,7 @@ export default function ListingDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [showHiddenPhoneModal, setShowHiddenPhoneModal] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
@@ -717,14 +720,25 @@ export default function ListingDetailPage() {
                     ) : (
                       <>
                         <div className="flex items-center gap-2.5">
-                          {host?.phone ? (
-                            <a
-                              href={`tel:${host.phone}`}
-                              className="flex-1 h-11 rounded-full bg-surface-card border border-border-strong text-ink-primary font-label-md text-sm font-semibold flex items-center justify-center gap-2 hover:bg-surface-container transition-colors shadow-2xs"
-                            >
-                              <span className="material-symbols-outlined text-[18px]">call</span>
-                              Gọi điện thoại
-                            </a>
+                          {host?.phone || host?.hidePhone ? (
+                            host?.hidePhone || host?.phone?.includes('*') ? (
+                              <button
+                                type="button"
+                                onClick={() => setShowHiddenPhoneModal(true)}
+                                className="flex-1 h-11 rounded-full bg-surface-card border border-border-strong text-ink-primary font-label-md text-sm font-semibold flex items-center justify-center gap-2 hover:bg-surface-container transition-colors shadow-2xs cursor-pointer"
+                              >
+                                <span className="material-symbols-outlined text-[18px]">call</span>
+                                Gọi điện thoại
+                              </button>
+                            ) : (
+                              <a
+                                href={`tel:${host.phone}`}
+                                className="flex-1 h-11 rounded-full bg-surface-card border border-border-strong text-ink-primary font-label-md text-sm font-semibold flex items-center justify-center gap-2 hover:bg-surface-container transition-colors shadow-2xs"
+                              >
+                                <span className="material-symbols-outlined text-[18px]">call</span>
+                                Gọi điện thoại
+                              </a>
+                            )
                           ) : null}
 
                           <button
@@ -826,18 +840,34 @@ export default function ListingDetailPage() {
             </>
           ) : (
             <>
-              {host?.phone ? (
-                <a
-                  href={`tel:${host.phone}`}
-                  className="flex-1 h-11 rounded-full bg-surface-card border border-border-strong text-ink-primary font-label-md text-label-md font-semibold flex items-center justify-center gap-2 hover:bg-surface-container transition-colors"
-                >
-                  <span className="material-symbols-outlined text-[20px]">call</span>
-                  Gọi điện thoại
-                </a>
+              {host?.phone || host?.hidePhone ? (
+                host?.hidePhone || host?.phone?.includes('*') ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowHiddenPhoneModal(true)}
+                    className="flex-1 h-11 rounded-full bg-surface-card border border-border-strong text-ink-primary font-label-md text-label-md font-semibold flex items-center justify-center gap-2 hover:bg-surface-container transition-colors cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[20px]">call</span>
+                    Gọi điện thoại
+                  </button>
+                ) : (
+                  <a
+                    href={`tel:${host.phone}`}
+                    className="flex-1 h-11 rounded-full bg-surface-card border border-border-strong text-ink-primary font-label-md text-label-md font-semibold flex items-center justify-center gap-2 hover:bg-surface-container transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[20px]">call</span>
+                    Gọi điện thoại
+                  </a>
+                )
               ) : null}
 
               <button
                 onClick={() => {
+                  const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
+                  if (!token) {
+                    router.push('/login');
+                    return;
+                  }
                   if (host?.id) {
                     router.push(`/messages?userId=${host.id}&listingId=${listing.id}`);
                   }
@@ -896,6 +926,66 @@ export default function ListingDetailPage() {
         title={listing.title}
         imageUrl={imageList[0] || mainDisplayImage}
       />
+
+      {/* Modal when host has hidden their phone number */}
+      {showHiddenPhoneModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in duration-200"
+          onClick={() => setShowHiddenPhoneModal(false)}
+        >
+          <div
+            className="bg-surface-card border border-border-subtle rounded-2xl max-w-sm w-full p-6 shadow-xl flex flex-col gap-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-surface-container text-ink-primary flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-[22px]">phone_disabled</span>
+              </div>
+              <div>
+                <h3 className="font-headline-sm text-ink-primary font-semibold text-base sm:text-lg">
+                  Số điện thoại đã ẩn
+                </h3>
+                <p className="text-xs text-ink-secondary">Quyền riêng tư của người đăng</p>
+              </div>
+            </div>
+
+            <p className="text-sm text-ink-primary leading-relaxed">
+              Người này đã ẩn số điện thoại, hãy thử nhắn tin trong ứng dụng để trao đổi trực tiếp với chủ bài đăng.
+            </p>
+
+            <div className="flex items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowHiddenPhoneModal(false)}
+                className="px-4 h-10 rounded-full border border-border-strong text-ink-primary hover:bg-surface-container font-label-md text-sm font-medium transition-colors cursor-pointer"
+              >
+                Đóng
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowHiddenPhoneModal(false);
+                  const token =
+                    typeof window !== 'undefined'
+                      ? localStorage.getItem('accessToken')
+                      : null;
+                  if (!token) {
+                    router.push('/login');
+                    return;
+                  }
+                  if (host?.id) {
+                    router.push(`/messages?userId=${host.id}&listingId=${listing.id}`);
+                  }
+                }}
+                className="px-5 h-10 rounded-full bg-primary text-on-primary hover:opacity-90 font-label-md text-sm font-semibold flex items-center gap-1.5 shadow-sm transition-opacity cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[17px]">chat</span>
+                <span>Nhắn tin ngay</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Confirmation Modal for Deleting Listing */}
       {showDeleteModal && (

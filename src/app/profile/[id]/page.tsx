@@ -11,11 +11,20 @@ interface UserProfile {
   fullName?: string;
   phone?: string | null;
   email?: string | null;
+  hidePhone?: boolean;
+  hideEmail?: boolean;
   avatarUrl?: string | null;
   bio?: string | null;
   cityId?: string | null;
   role?: string;
   createdAt?: string;
+}
+
+function maskPhoneNumber(phone: string): string {
+  const trimmed = phone.trim();
+  if (trimmed.includes('*')) return trimmed;
+  if (trimmed.length <= 3) return '*'.repeat(trimmed.length);
+  return '*'.repeat(trimmed.length - 3) + trimmed.slice(-3);
 }
 
 interface City {
@@ -230,16 +239,20 @@ export default function UserProfilePage() {
                 </div>
 
                 <div className="flex items-center gap-4 sm:gap-6 flex-wrap mt-2 text-ink-secondary text-sm">
-                  {profileUser.email && (
+                  {(profileUser.email || profileUser.hideEmail) && (
                     <span className="flex items-center gap-1.5">
                       <span className="material-symbols-outlined text-[16px] text-ink-tertiary">mail</span>
-                      {profileUser.email}
+                      {profileUser.hideEmail || profileUser.email === 'Email đã ẩn'
+                        ? 'Email đã ẩn'
+                        : profileUser.email}
                     </span>
                   )}
                   {profileUser.phone && (
                     <span className="flex items-center gap-1.5">
                       <span className="material-symbols-outlined text-[16px] text-ink-tertiary">call</span>
-                      {profileUser.phone}
+                      {profileUser.hidePhone
+                        ? maskPhoneNumber(profileUser.phone)
+                        : profileUser.phone}
                     </span>
                   )}
                   {cityName && (

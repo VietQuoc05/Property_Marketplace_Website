@@ -13,10 +13,20 @@ interface UserProfile {
   nameChangedAt?: string | null;
   phone?: string | null;
   email?: string | null;
+  hidePhone?: boolean;
+  hideEmail?: boolean;
   avatarUrl?: string | null;
   bio?: string | null;
   cityId?: string | null;
   role?: string;
+}
+
+function maskPhoneNumber(phone: string): string {
+  const trimmed = phone.trim();
+  if (trimmed.length <= 3) {
+    return '*'.repeat(trimmed.length);
+  }
+  return '*'.repeat(trimmed.length - 3) + trimmed.slice(-3);
 }
 
 interface NameChangeEligibility {
@@ -66,6 +76,13 @@ export default function ProfilePage() {
   // Avatar upload state
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Account privacy settings modal state
+  const [showPrivacyModal, setShowPrivacyModal] = useState(false);
+  const [hidePhoneDraft, setHidePhoneDraft] = useState(false);
+  const [hideEmailDraft, setHideEmailDraft] = useState(false);
+  const [privacyError, setPrivacyError] = useState('');
+  const [isSavingPrivacy, setIsSavingPrivacy] = useState(false);
 
   const router = useRouter();
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
@@ -347,6 +364,73 @@ export default function ProfilePage() {
     }
   };
 
+  const handleOpenPrivacyModal = () => {
+    setHidePhoneDraft(Boolean(user?.hidePhone));
+    setHideEmailDraft(Boolean(user?.hideEmail));
+    setPrivacyError('');
+    setShowPrivacyModal(true);
+  };
+
+  const handleSavePrivacySettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPrivacyError('');
+    setIsSavingPrivacy(true);
+
+    const token = localStorage.getItem('accessToken');
+    if (!token) {
+      router.push('/login');
+      return;
+    }
+
+    try {
+      const res = await fetch(`${apiUrl}/users/me/privacy`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          hidePhone: hidePhoneDraft,
+          hideEmail: hideEmailDraft,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        const msg = Array.isArray(data.message)
+          ? data.message.join(', ')
+          : data.message || 'Cập nhật cài đặt tài khoản thất bại.';
+        throw new Error(msg);
+      }
+
+      setUser((prev) =>
+        prev
+          ? {
+              ...prev,
+              hidePhone:
+                typeof data.hidePhone === 'boolean'
+                  ? data.hidePhone
+                  : hidePhoneDraft,
+              hideEmail:
+                typeof data.hideEmail === 'boolean'
+                  ? data.hideEmail
+                  : hideEmailDraft,
+            }
+          : null,
+      );
+      setShowPrivacyModal(false);
+      setUpdateMessage({
+        type: 'success',
+        text: 'Đã lưu cài đặt quyền riêng tư tài khoản.',
+      });
+      setTimeout(() => setUpdateMessage(null), 3500);
+    } catch (err: any) {
+      setPrivacyError(err.message || 'Không thể lưu cài đặt tài khoản.');
+    } finally {
+      setIsSavingPrivacy(false);
+    }
+  };
+
   const handleLogout = async () => {
     const token = localStorage.getItem('accessToken');
     if (token) {
@@ -462,16 +546,16 @@ export default function ProfilePage() {
                   </div>
 
                   <div className="flex items-center gap-4 sm:gap-6 flex-wrap mt-2 text-ink-secondary text-sm">
-                    {user?.email && (
+                    {(user?.email || user?.hideEmail) && (
                       <span className="flex items-center gap-1.5">
                         <span className="material-symbols-outlined text-[16px] text-ink-tertiary">mail</span>
-                        {user.email}
+                        {user?.hideEmail ? 'Email đã ẩn' : user?.email}
                       </span>
                     )}
                     {user?.phone ? (
                       <span className="flex items-center gap-1.5">
                         <span className="material-symbols-outlined text-[16px] text-ink-tertiary">call</span>
-                        {user.phone}
+                        {user.hidePhone ? maskPhoneNumber(user.phone) : user.phone}
                       </span>
                     ) : (
                       <button
@@ -493,16 +577,26 @@ export default function ProfilePage() {
                 </div>
               </div>
 
-              {/* Quick action: Chỉnh sửa thông tin */}
-              <div className="flex items-center gap-3 shrink-0">
+              {/* Quick actions: Chỉnh sửa thông tin & Cài đặt tài khoản */}
+              <div className="flex items-center gap-2.5 flex-wrap shrink-0">
                 {!isEditingInfo ? (
-                  <button
-                    type="button"
-                    onClick={handleStartEditInfo}
-                    className="px-5 py-2.5 rounded-full bg-primary text-on-primary font-label-md text-label-md shadow-sm hover:opacity-90 flex items-center gap-2 transition-all cursor-pointer hover:shadow-md active:scale-95"
-                  >
-                    <span>Chỉnh sửa thông tin</span>
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleStartEditInfo}
+                      className="px-5 py-2.5 rounded-full bg-primary text-on-primary font-label-md text-label-md shadow-sm hover:opacity-90 flex items-center gap-2 transition-all cursor-pointer hover:shadow-md active:scale-95"
+                    >
+                      <span>Chỉnh sửa thông tin</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleOpenPrivacyModal}
+                      className="px-5 py-2.5 rounded-full bg-surface-card border border-border-strong text-ink-primary hover:bg-surface-container font-label-md text-label-md shadow-xs flex items-center gap-2 transition-all cursor-pointer active:scale-95"
+                    >
+                      <span className="material-symbols-outlined text-[18px]">settings</span>
+                      <span>Cài đặt tài khoản</span>
+                    </button>
+                  </>
                 ) : (
                   <div className="flex items-center gap-2">
                     <button
@@ -672,6 +766,11 @@ export default function ProfilePage() {
                 <button
                   key={item.label}
                   type="button"
+                  onClick={
+                    item.label === 'Cài đặt tài khoản'
+                      ? handleOpenPrivacyModal
+                      : undefined
+                  }
                   className="flex items-center gap-3.5 p-4 bg-surface-card rounded-xl border border-border-subtle hover:bg-surface-container hover:border-border-strong transition-all text-left shadow-sm group cursor-pointer"
                 >
                   <div className="w-10 h-10 rounded-full bg-surface-container group-hover:bg-primary/10 group-hover:text-primary transition-colors flex items-center justify-center text-ink-primary shrink-0">
@@ -826,6 +925,150 @@ export default function ProfilePage() {
                 </div>
               </form>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal Account Privacy Settings */}
+      {showPrivacyModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+          onClick={() => !isSavingPrivacy && setShowPrivacyModal(false)}
+        >
+          <div
+            className="bg-surface-card rounded-2xl p-5 sm:p-6 w-full max-w-md border border-border-subtle shadow-xl flex flex-col gap-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-headline-sm text-headline-sm text-ink-primary font-semibold text-base sm:text-lg flex items-center gap-2">
+                <span className="material-symbols-outlined text-[20px] text-primary">settings</span>
+                Cài đặt tài khoản
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowPrivacyModal(false)}
+                disabled={isSavingPrivacy}
+                className="w-8 h-8 rounded-full flex items-center justify-center text-ink-secondary hover:text-ink-primary hover:bg-surface-container cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[18px]">close</span>
+              </button>
+            </div>
+
+            <p className="text-xs sm:text-[13px] text-ink-secondary leading-relaxed -mt-1">
+              Tùy chỉnh ẩn hoặc hiển thị thông tin liên hệ trên trang cá nhân và các bài đăng của bạn.
+            </p>
+
+            <form onSubmit={handleSavePrivacySettings} className="flex flex-col gap-3.5">
+              {privacyError && (
+                <div className="p-2.5 rounded-lg bg-error-container text-on-error-container text-xs">
+                  {privacyError}
+                </div>
+              )}
+
+              {/* Toggle 1: Hide Phone */}
+              <div
+                onClick={() => setHidePhoneDraft((prev) => !prev)}
+                className="p-4 rounded-xl bg-surface-container/40 hover:bg-surface-container/70 border border-border-subtle transition-colors flex items-start justify-between gap-3.5 cursor-pointer select-none"
+              >
+                <div className="flex items-start gap-3 flex-1 min-w-0">
+                  <div className="w-9 h-9 rounded-full bg-surface-card border border-border-subtle flex items-center justify-center text-ink-primary shrink-0 mt-0.5">
+                    <span className="material-symbols-outlined text-[18px]">
+                      {hidePhoneDraft ? 'phone_disabled' : 'call'}
+                    </span>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="font-semibold text-sm text-ink-primary">
+                      Ẩn số điện thoại
+                    </div>
+                    <p className="text-xs text-ink-secondary leading-relaxed mt-1">
+                      {user?.phone
+                        ? `Chỉ hiển thị 3 số cuối (${maskPhoneNumber(user.phone)}) trên trang cá nhân và chặn cuộc gọi trực tiếp trên bài đăng.`
+                        : 'Chỉ hiển thị 3 số cuối (ví dụ: *******555) trên trang cá nhân và chặn cuộc gọi trực tiếp trên bài đăng.'}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={hidePhoneDraft}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setHidePhoneDraft((prev) => !prev);
+                  }}
+                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer mt-1 ${
+                    hidePhoneDraft ? 'bg-primary' : 'bg-border-strong/70'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow-sm transition-transform ${
+                      hidePhoneDraft ? 'translate-x-5.5' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {/* Toggle 2: Hide Email */}
+              <div
+                onClick={() => setHideEmailDraft((prev) => !prev)}
+                className="p-4 rounded-xl bg-surface-container/40 hover:bg-surface-container/70 border border-border-subtle transition-colors flex items-start justify-between gap-3.5 cursor-pointer select-none"
+              >
+                <div className="flex items-start gap-3 flex-1 min-w-0">
+                  <div className="w-9 h-9 rounded-full bg-surface-card border border-border-subtle flex items-center justify-center text-ink-primary shrink-0 mt-0.5">
+                    <span className="material-symbols-outlined text-[18px]">
+                      {hideEmailDraft ? 'visibility_off' : 'mail'}
+                    </span>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="font-semibold text-sm text-ink-primary">
+                      Ẩn email
+                    </div>
+                    <p className="text-xs text-ink-secondary leading-relaxed mt-1">
+                      Hiển thị trạng thái &quot;Email đã ẩn&quot; thay cho địa chỉ email thật trên trang cá nhân.
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={hideEmailDraft}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setHideEmailDraft((prev) => !prev);
+                  }}
+                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer mt-1 ${
+                    hideEmailDraft ? 'bg-primary' : 'bg-border-strong/70'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow-sm transition-transform ${
+                      hideEmailDraft ? 'translate-x-5.5' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2.5 pt-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  fullWidth
+                  disabled={isSavingPrivacy}
+                  onClick={() => setShowPrivacyModal(false)}
+                >
+                  Hủy
+                </Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  fullWidth
+                  disabled={isSavingPrivacy}
+                >
+                  {isSavingPrivacy ? 'Đang lưu...' : 'Lưu cài đặt'}
+                </Button>
+              </div>
+            </form>
           </div>
         </div>
       )}
