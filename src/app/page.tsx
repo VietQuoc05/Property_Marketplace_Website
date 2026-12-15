@@ -670,7 +670,7 @@ export default function Home() {
                   aria-label="Mở bộ lọc chi tiết"
                   className="md:hidden h-7 w-7 rounded-full bg-primary text-on-primary flex items-center justify-center flex-shrink-0 ml-1 active:scale-95 transition-transform relative cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-[15px]">tune</span>
+                  <span className="material-symbols-outlined text-[16px] leading-none">filter_alt</span>
                   {hasActiveFilters && (
                     <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-accent-warm border-2 border-surface-card" />
                   )}
@@ -684,7 +684,7 @@ export default function Home() {
                 aria-label="Mở bộ lọc chi tiết"
                 className="hidden md:flex h-10 w-10 rounded-full bg-primary text-on-primary items-center justify-center flex-shrink-0 shadow-[inset_0_0.5px_0_0_rgba(255,255,255,0.25),0_2px_6px_rgba(0,0,0,0.12)] active:scale-95 transition-transform relative cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[20px]">tune</span>
+                <span className="material-symbols-outlined text-[20px] leading-none">filter_alt</span>
                 {hasActiveFilters && (
                   <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-accent-warm border-2 border-surface" />
                 )}

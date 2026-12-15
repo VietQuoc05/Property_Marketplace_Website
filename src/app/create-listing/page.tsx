@@ -80,6 +80,8 @@ export default function CreateListingPage() {
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [activePreviewIndex, setActivePreviewIndex] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  const [draggedThumbIndex, setDraggedThumbIndex] = useState<number | null>(null);
+  const [dragOverThumbIndex, setDragOverThumbIndex] = useState<number | null>(null);
   const thumbnailRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   // Form submission state
@@ -326,12 +328,50 @@ export default function CreateListingPage() {
   const removeImage = (index: number) => {
     setImageFiles((prev) => prev.filter((_, i) => i !== index));
     setImagePreviews((prev) => {
+      const targetUrl = prev[index];
+      if (targetUrl) {
+        URL.revokeObjectURL(targetUrl);
+      }
       const updated = prev.filter((_, i) => i !== index);
       if (activePreviewIndex >= updated.length) {
         setActivePreviewIndex(Math.max(0, updated.length - 1));
+      } else if (index < activePreviewIndex) {
+        setActivePreviewIndex((curr) => Math.max(0, curr - 1));
       }
       return updated;
     });
+  };
+
+  const moveImage = (fromIndex: number, toIndex: number) => {
+    if (
+      fromIndex === toIndex ||
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= imagePreviews.length ||
+      toIndex >= imagePreviews.length
+    ) {
+      return;
+    }
+
+    setImageFiles((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, moved);
+      return next;
+    });
+
+    setImagePreviews((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, moved);
+      return next;
+    });
+
+    setActivePreviewIndex(toIndex);
+  };
+
+  const setAsFirstFeedImage = (index: number) => {
+    moveImage(index, 0);
   };
 
   const toggleAmenity = (value: string) => {
@@ -520,12 +560,44 @@ export default function CreateListingPage() {
 
                 {/* Hero Image Preview or Dropzone */}
                 {imagePreviews.length > 0 ? (
-                  <div className="relative w-full h-50 sm:h-54 rounded-xl overflow-hidden bg-surface-container border border-border-subtle shadow-xs group select-none">
+                  <div className="relative w-full h-52 sm:h-56 rounded-xl overflow-hidden bg-surface-container border border-border-subtle shadow-xs group select-none">
                     <img
                       src={imagePreviews[safePreviewIndex] || imagePreviews[0]}
-                      alt="Preview"
+                      alt={`Ảnh xem trước ${safePreviewIndex + 1}`}
                       className="w-full h-full object-cover transition-transform duration-300"
                     />
+
+                    {/* Top-Left Badge: Clearly indicates 1/N Feed Cover Image or action to promote to 1/N */}
+                    {safePreviewIndex === 0 ? (
+                      <div
+                        className="absolute top-3 left-3 max-w-[calc(100%-4.25rem)] px-2.5 py-1 rounded-full bg-amber-400 text-ink-primary font-label-md text-[11px] sm:text-xs font-bold shadow-md flex items-center gap-1.5 z-20 pointer-events-none"
+                        title="Ảnh này là ảnh đầu tiên (1/N) và sẽ xuất hiện trên bảng tin"
+                      >
+                        <span
+                          className="material-symbols-outlined !text-[15px] leading-none shrink-0"
+                          style={{ fontVariationSettings: "'FILL' 1" }}
+                        >
+                          star
+                        </span>
+                        <span className="truncate">
+                          Ảnh đầu tiên (1/{imagePreviews.length}) • Hiện trên bảng tin
+                        </span>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setAsFirstFeedImage(safePreviewIndex)}
+                        className="absolute top-3 left-3 max-w-[calc(100%-4.25rem)] px-3 py-1.5 rounded-full bg-black/70 hover:bg-primary text-white backdrop-blur-md font-label-md text-[11px] sm:text-xs font-semibold shadow-md flex items-center gap-1.5 transition-all active:scale-95 z-20 cursor-pointer"
+                        title="Đưa ảnh này lên vị trí đầu tiên (1/N) để hiển thị trên bảng tin"
+                      >
+                        <span className="material-symbols-outlined !text-[15px] leading-none shrink-0 text-amber-300">
+                          star
+                        </span>
+                        <span className="truncate">
+                          Đặt làm ảnh đầu tiên (hiện trên bảng tin)
+                        </span>
+                      </button>
+                    )}
 
                     {/* Delete button at top-right */}
                     <button
@@ -576,7 +648,7 @@ export default function CreateListingPage() {
                     onDragOver={handleDragOver}
                     onDragLeave={handleDragLeave}
                     onDrop={handleDrop}
-                    className={`relative w-full h-54 sm:h-58 rounded-xl border-2 border-dashed flex flex-col items-center justify-center p-5 text-center cursor-pointer transition-all ${
+                    className={`relative w-full min-h-[224px] sm:min-h-[238px] rounded-xl border-2 border-dashed flex flex-col items-center justify-center p-5 text-center cursor-pointer transition-all ${
                       isDragging
                         ? 'border-primary bg-primary/5 scale-[1.01]'
                         : 'border-border-strong hover:border-primary bg-surface-container/30 hover:bg-surface-container/60'
@@ -588,9 +660,18 @@ export default function CreateListingPage() {
                     <p className="font-headline-sm text-[15px] font-semibold text-ink-primary mb-1">
                       Tải lên ảnh bất động sản
                     </p>
-                    <p className="font-body-md text-xs sm:text-[13px] text-ink-secondary max-w-xs mb-3">
+                    <p className="font-body-md text-xs sm:text-[13px] text-ink-secondary max-w-xs mb-2.5">
                       Kéo thả hoặc bấm để chọn ảnh từ thiết bị
                     </p>
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/12 border border-amber-500/30 text-amber-800 text-[11px] sm:text-xs font-medium mb-3">
+                      <span
+                        className="material-symbols-outlined !text-[14px] text-accent-warm shrink-0"
+                        style={{ fontVariationSettings: "'FILL' 1" }}
+                      >
+                        star
+                      </span>
+                      <span>Ảnh đầu tiên (1/N) sẽ xuất hiện làm ảnh bìa trên bảng tin</span>
+                    </div>
                     <span className="px-4 py-2 rounded-full bg-primary text-on-primary font-label-md text-xs sm:text-[13px] font-semibold shadow-xs hover:opacity-90 transition-opacity">
                       Chọn ảnh từ máy
                     </span>
@@ -606,53 +687,130 @@ export default function CreateListingPage() {
 
                 {/* Thumbnails strip + Add more slot */}
                 {imagePreviews.length > 0 && (
-                  <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
-                    {imagePreviews.map((src, idx) => (
-                      <div
-                        key={idx}
-                        ref={(el) => {
-                          thumbnailRefs.current[idx] = el;
-                        }}
-                        onClick={() => setActivePreviewIndex(idx)}
-                        className={`relative w-15 h-15 rounded-xl overflow-hidden flex-shrink-0 border-2 transition-all cursor-pointer group ${
-                          safePreviewIndex === idx
-                            ? 'border-primary ring-2 ring-primary/20 shadow-xs'
-                            : 'border-transparent opacity-75 hover:opacity-100'
-                        }`}
-                      >
-                        <img
-                          src={src}
-                          alt={`Thumbnail ${idx + 1}`}
-                          className="w-full h-full object-cover"
-                        />
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            removeImage(idx);
-                          }}
-                          className="absolute top-1 right-1 w-[18px] h-[18px] rounded-full bg-black/70 hover:bg-red-600 text-white flex items-center justify-center transition-colors shadow-xs cursor-pointer"
-                          title="Xóa ảnh"
-                        >
-                          <span className="material-symbols-outlined !text-[12px] leading-none">close</span>
-                        </button>
-                      </div>
-                    ))}
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+                      {imagePreviews.map((src, idx) => {
+                        const isFirstFeedImage = idx === 0;
+                        const isSelected = safePreviewIndex === idx;
+                        const isDragTarget =
+                          dragOverThumbIndex === idx &&
+                          draggedThumbIndex !== null &&
+                          draggedThumbIndex !== idx;
 
-                    {/* Add More Slot */}
-                    <label className="w-15 h-15 rounded-xl border-2 border-dashed border-border-strong hover:border-primary bg-surface-container/40 flex flex-col items-center justify-center cursor-pointer text-ink-secondary hover:text-primary transition-all flex-shrink-0 group">
-                      <span className="material-symbols-outlined !text-[19px] group-hover:scale-110 transition-transform">
-                        add_photo_alternate
+                        return (
+                          <div
+                            key={idx}
+                            ref={(el) => {
+                              thumbnailRefs.current[idx] = el;
+                            }}
+                            draggable
+                            onDragStart={() => setDraggedThumbIndex(idx)}
+                            onDragOver={(e) => {
+                              e.preventDefault();
+                              if (dragOverThumbIndex !== idx) {
+                                setDragOverThumbIndex(idx);
+                              }
+                            }}
+                            onDragLeave={() => {
+                              if (dragOverThumbIndex === idx) {
+                                setDragOverThumbIndex(null);
+                              }
+                            }}
+                            onDrop={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              if (draggedThumbIndex !== null && draggedThumbIndex !== idx) {
+                                moveImage(draggedThumbIndex, idx);
+                              }
+                              setDraggedThumbIndex(null);
+                              setDragOverThumbIndex(null);
+                            }}
+                            onDragEnd={() => {
+                              setDraggedThumbIndex(null);
+                              setDragOverThumbIndex(null);
+                            }}
+                            onClick={() => setActivePreviewIndex(idx)}
+                            title={
+                              isFirstFeedImage
+                                ? `Ảnh 1/${imagePreviews.length} • Ảnh bìa hiển thị trên bảng tin`
+                                : `Ảnh ${idx + 1}/${imagePreviews.length} • Bấm để xem hoặc kéo thả sang vị trí số 1`
+                            }
+                            className={`relative w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 border-2 transition-all cursor-pointer group select-none ${
+                              isDragTarget
+                                ? 'border-accent-warm ring-2 ring-accent-warm/30 scale-105'
+                                : isSelected
+                                  ? 'border-primary ring-2 ring-primary/20 shadow-xs'
+                                  : isFirstFeedImage
+                                    ? 'border-amber-400 opacity-95 hover:opacity-100'
+                                    : 'border-transparent opacity-75 hover:opacity-100'
+                            }`}
+                          >
+                            <img
+                              src={src}
+                              alt={`Ảnh ${idx + 1}`}
+                              className="w-full h-full object-cover pointer-events-none"
+                            />
+
+                            {/* Order / Feed Cover Indicator on Thumbnail */}
+                            {isFirstFeedImage ? (
+                              <div className="absolute inset-x-0 bottom-0 bg-amber-400/95 text-ink-primary text-[9.5px] font-bold py-0.5 px-1 flex items-center justify-center gap-0.5 leading-tight pointer-events-none">
+                                <span
+                                  className="material-symbols-outlined !text-[11px] leading-none shrink-0"
+                                  style={{ fontVariationSettings: "'FILL' 1" }}
+                                >
+                                  star
+                                </span>
+                                <span className="truncate">1 • Bảng tin</span>
+                              </div>
+                            ) : (
+                              <div className="absolute bottom-1 left-1 min-w-[18px] h-[18px] px-1 rounded-md bg-black/70 text-white text-[10px] font-semibold flex items-center justify-center leading-none pointer-events-none">
+                                {idx + 1}
+                              </div>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                removeImage(idx);
+                              }}
+                              className="absolute top-1 right-1 w-[18px] h-[18px] rounded-full bg-black/70 hover:bg-red-600 text-white flex items-center justify-center transition-colors shadow-xs cursor-pointer"
+                              title="Xóa ảnh"
+                            >
+                              <span className="material-symbols-outlined !text-[12px] leading-none">close</span>
+                            </button>
+                          </div>
+                        );
+                      })}
+
+                      {/* Add More Slot */}
+                      <label className="w-16 h-16 rounded-xl border-2 border-dashed border-border-strong hover:border-primary bg-surface-container/40 flex flex-col items-center justify-center cursor-pointer text-ink-secondary hover:text-primary transition-all flex-shrink-0 group">
+                        <span className="material-symbols-outlined !text-[19px] group-hover:scale-110 transition-transform">
+                          add_photo_alternate
+                        </span>
+                        <span className="text-[10px] font-medium">Thêm</span>
+                        <input
+                          type="file"
+                          multiple
+                          accept="image/*"
+                          onChange={handleImageChange}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+
+                    <p className="text-[11.5px] text-ink-secondary flex items-center gap-1.5 px-0.5">
+                      <span
+                        className="material-symbols-outlined !text-[14px] text-accent-warm shrink-0"
+                        style={{ fontVariationSettings: "'FILL' 1" }}
+                      >
+                        star
                       </span>
-                      <span className="text-[10px] font-medium">Thêm</span>
-                      <input
-                        type="file"
-                        multiple
-                        accept="image/*"
-                        onChange={handleImageChange}
-                        className="hidden"
-                      />
-                    </label>
+                      <span>
+                        Ảnh <strong className="text-ink-primary">1/{imagePreviews.length} (1 • Bảng tin)</strong> sẽ là ảnh đại diện xuất hiện trên feed.
+                        {imagePreviews.length > 1 && ' Kéo thả ảnh nhỏ hoặc bấm "Đặt làm ảnh đầu tiên" để đổi ảnh bìa.'}
+                      </span>
+                    </p>
                   </div>
                 )}
 
