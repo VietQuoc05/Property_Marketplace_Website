@@ -16,7 +16,7 @@ export const Button: React.FC<ButtonProps> = ({
   className = '',
   ...props
 }) => {
-  const baseStyles = 'h-11 rounded-lg font-label-md text-label-md font-medium flex items-center justify-center gap-2 transition-all active:scale-[0.99]';
+  const baseStyles = 'h-11 px-4 min-w-0 rounded-lg font-label-md text-label-md font-medium flex items-center justify-center gap-2 transition-all active:scale-[0.99]';
   const widthStyle = fullWidth ? 'w-full' : '';
   
   let variantStyles = '';
@@ -49,11 +49,11 @@ export const Button: React.FC<ButtonProps> = ({
       {...props}
     >
       {icon && iconPosition === 'left' && (
-        <span className="material-symbols-outlined text-[18px]">{icon}</span>
+        <span className="material-symbols-outlined text-[18px] leading-none shrink-0">{icon}</span>
       )}
-      <span>{children}</span>
+      <span className="truncate">{children}</span>
       {icon && iconPosition === 'right' && (
-        <span className="material-symbols-outlined text-[18px]">{icon}</span>
+        <span className="material-symbols-outlined text-[18px] leading-none shrink-0">{icon}</span>
       )}
     </button>
   );

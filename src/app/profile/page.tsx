@@ -465,7 +465,7 @@ export default function ProfilePage() {
 
   return (
     <div className="flex flex-col min-h-screen bg-surface">
-      <main className="flex-1 max-w-6xl 2xl:max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-16 flex flex-col gap-6">
+      <main className="flex-1 max-w-6xl 2xl:max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 pt-3 sm:pt-4 pb-16 flex flex-col gap-5 sm:gap-6">
         {/* Hidden File Input for Avatar */}
         <input
           type="file"
@@ -487,7 +487,7 @@ export default function ProfilePage() {
           </button>
 
           {/* Unified Profile Card (Expanded & Balanced matching Profile/[id]) */}
-          <div className="w-full bg-surface-card rounded-2xl p-6 sm:p-7 border border-border-subtle shadow-sm flex flex-col gap-6">
+          <div className="w-full bg-surface-card rounded-2xl p-4 sm:p-7 border border-border-subtle shadow-sm flex flex-col gap-5 sm:gap-6">
             {/* User Header: Avatar, Name, Email, Phone, Edit Action Button */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
               <div className="flex items-center gap-4 sm:gap-5 flex-1 min-w-0">
@@ -581,30 +581,30 @@ export default function ProfilePage() {
               {/* Quick actions: Chỉnh sửa thông tin & Cài đặt tài khoản */}
               <div className="flex items-center gap-2.5 shrink-0 w-full sm:w-auto">
                 {!isEditingInfo ? (
-                  <div className="grid grid-cols-2 gap-2.5 w-full sm:w-auto">
+                  <div className="grid grid-cols-1 min-[340px]:grid-cols-2 gap-2 sm:gap-2.5 w-full sm:w-auto">
                     <button
                       type="button"
                       onClick={handleStartEditInfo}
-                      className="h-11 px-4 sm:px-5 rounded-full bg-primary border border-primary text-on-primary font-label-md text-label-md whitespace-nowrap shadow-sm hover:opacity-90 flex items-center justify-center gap-2 transition-all cursor-pointer hover:shadow-md active:scale-95"
+                      className="min-w-0 h-10 sm:h-11 px-3 sm:px-5 rounded-full bg-primary border border-primary text-on-primary font-label-md text-[11.5px] min-[380px]:text-[12.5px] sm:text-label-md whitespace-nowrap shadow-sm hover:opacity-90 flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer hover:shadow-md active:scale-95"
                     >
-                      <span className="material-symbols-outlined text-[18px] leading-none">edit_square</span>
-                      <span>Chỉnh sửa thông tin</span>
+                      <span className="material-symbols-outlined text-[15px] sm:text-[18px] leading-none shrink-0">edit_square</span>
+                      <span className="truncate">Chỉnh sửa thông tin</span>
                     </button>
                     <button
                       type="button"
                       onClick={handleOpenPrivacyModal}
-                      className="h-11 px-4 sm:px-5 rounded-full bg-surface-card border border-border-strong text-ink-primary hover:bg-surface-container font-label-md text-label-md whitespace-nowrap shadow-xs flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95"
+                      className="min-w-0 h-10 sm:h-11 px-3 sm:px-5 rounded-full bg-surface-card border border-border-strong text-ink-primary hover:bg-surface-container font-label-md text-[11.5px] min-[380px]:text-[12.5px] sm:text-label-md whitespace-nowrap shadow-xs flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer active:scale-95"
                     >
-                      <span className="material-symbols-outlined text-[18px] leading-none">settings</span>
-                      <span>Cài đặt tài khoản</span>
+                      <span className="material-symbols-outlined text-[15px] sm:text-[18px] leading-none shrink-0">settings</span>
+                      <span className="truncate">Cài đặt tài khoản</span>
                     </button>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-2">
+                  <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
                     <button
                       type="button"
                       onClick={handleCancelEditInfo}
-                      className="px-4 py-2 rounded-full font-label-md text-label-md text-ink-secondary hover:bg-surface-container transition-colors cursor-pointer"
+                      className="h-10 px-4 rounded-full border border-border-subtle font-label-md text-xs sm:text-label-md text-ink-secondary hover:bg-surface-container transition-colors cursor-pointer whitespace-nowrap"
                     >
                       Hủy
                     </button>
@@ -613,7 +613,7 @@ export default function ProfilePage() {
                       variant="primary"
                       disabled={isSavingInfo}
                       onClick={handleSaveInfo}
-                      className="h-10 px-5 rounded-full"
+                      className="h-10 px-4 sm:px-5 rounded-full text-xs sm:text-label-md whitespace-nowrap"
                     >
                       {isSavingInfo ? 'Đang lưu...' : 'Lưu thay đổi'}
                     </Button>

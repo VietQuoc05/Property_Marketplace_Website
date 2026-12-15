@@ -213,7 +213,7 @@ export default function UserProfilePage() {
           </button>
 
           {/* Unified Profile Card (Expanded & Balanced for Wide Layout) */}
-          <div className="w-full bg-surface-card rounded-2xl p-6 sm:p-7 border border-border-subtle shadow-sm flex flex-col gap-6">
+          <div className="w-full bg-surface-card rounded-2xl p-4 sm:p-7 border border-border-subtle shadow-sm flex flex-col gap-5 sm:gap-6">
           {/* User Header: Avatar, Name, Email, Phone, Chat button */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
             <div className="flex items-center gap-4 sm:gap-5 flex-1 min-w-0">
@@ -270,9 +270,9 @@ export default function UserProfilePage() {
             <div className="flex items-center gap-3 shrink-0">
               <button
                 onClick={() => router.push(`/messages?userId=${profileUser.id}`)}
-                className="px-5 py-2.5 rounded-full bg-primary text-on-primary font-label-md text-label-md shadow-sm hover:opacity-90 flex items-center gap-2 transition-all cursor-pointer hover:shadow-md active:scale-95"
+                className="h-10 sm:h-11 px-5 rounded-full bg-primary text-on-primary font-label-md text-xs sm:text-label-md shadow-sm hover:opacity-90 flex items-center justify-center gap-2 whitespace-nowrap transition-all cursor-pointer hover:shadow-md active:scale-95"
               >
-                <span className="material-symbols-outlined text-[18px]">chat</span>
+                <span className="material-symbols-outlined text-[16px] sm:text-[18px] leading-none shrink-0">chat</span>
                 <span>Nhắn tin</span>
               </button>
             </div>

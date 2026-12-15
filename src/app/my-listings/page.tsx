@@ -204,10 +204,10 @@ export default function MyListingsPage() {
 
           <Link
             href="/create-listing"
-            className="px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label-md text-label-md shadow-sm hover:opacity-90 flex items-center gap-1.5"
+            className="shrink-0 whitespace-nowrap px-3.5 py-2 rounded-full bg-primary text-on-primary font-label-md text-xs sm:text-label-md shadow-sm hover:opacity-90 flex items-center gap-1.5"
           >
-            <span className="material-symbols-outlined text-[18px]">add</span>
-            Đăng tin mới
+            <span className="material-symbols-outlined text-[16px] sm:text-[18px] leading-none shrink-0">add</span>
+            <span>Đăng tin mới</span>
           </Link>
         </div>
 
@@ -325,7 +325,7 @@ export default function MyListingsPage() {
                           e.stopPropagation();
                           setSelectedListingForInterests({ id: item.id, title: item.title });
                         }}
-                        className="w-full inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded-full bg-black hover:bg-neutral-800 text-white transition-all text-xs font-semibold border border-black/10 group/btn shadow-xs active:scale-95 cursor-pointer whitespace-nowrap"
+                        className="w-full min-w-0 inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-full bg-black hover:bg-neutral-800 text-white transition-all text-[11px] sm:text-xs font-semibold border border-black/10 group/btn shadow-xs active:scale-95 cursor-pointer"
                         title="Xem danh sách người quan tâm tin đăng này"
                       >
                         <svg
@@ -339,8 +339,8 @@ export default function MyListingsPage() {
                         >
                           <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
                         </svg>
-                        <span className="text-white">{interestCount} người quan tâm</span>
-                        <span className="material-symbols-outlined text-[0.875rem] text-white/80 group-hover/btn:translate-x-0.5 transition-transform">
+                        <span className="text-white truncate">{interestCount} người quan tâm</span>
+                        <span className="material-symbols-outlined text-[14px] leading-none shrink-0 text-white/80 group-hover/btn:translate-x-0.5 transition-transform">
                           chevron_right
                         </span>
                       </button>
@@ -351,7 +351,7 @@ export default function MyListingsPage() {
                           e.stopPropagation();
                           setSelectedListingForContactRequests({ id: item.id, title: item.title });
                         }}
-                        className="w-full inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded-full bg-black hover:bg-neutral-800 text-white transition-all text-xs font-semibold border border-black/10 group/btn shadow-xs active:scale-95 cursor-pointer whitespace-nowrap"
+                        className="w-full min-w-0 inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-full bg-black hover:bg-neutral-800 text-white transition-all text-[11px] sm:text-xs font-semibold border border-black/10 group/btn shadow-xs active:scale-95 cursor-pointer"
                         title="Xem danh sách yêu cầu liên hệ"
                       >
                         <svg
@@ -370,8 +370,8 @@ export default function MyListingsPage() {
                             fill="currentColor"
                           />
                         </svg>
-                        <span className="text-white">{contactRequestCount} yêu cầu liên hệ</span>
-                        <span className="material-symbols-outlined text-[0.875rem] text-white/80 group-hover/btn:translate-x-0.5 transition-transform">
+                        <span className="text-white truncate">{contactRequestCount} yêu cầu liên hệ</span>
+                        <span className="material-symbols-outlined text-[14px] leading-none shrink-0 text-white/80 group-hover/btn:translate-x-0.5 transition-transform">
                           chevron_right
                         </span>
                       </button>

@@ -30,8 +30,11 @@ export default function RootLayout({
       className={`${beVietnamPro.variable} antialiased`}
     >
       <head>
-        <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
-        <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap') layer(base);`,
+          }}
+        />
       </head>
       <body className="min-h-screen flex flex-col bg-surface text-ink-primary font-body-md text-body-md pt-safe pb-safe">
         <AppShell>

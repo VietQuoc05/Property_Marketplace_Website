@@ -518,7 +518,7 @@ export default function ListingDetailPage() {
 
           {/* Right Column: Listing Details & Information (Sticky on desktop) */}
           <div className="lg:col-span-5 xl:col-span-5 lg:sticky lg:top-6 flex flex-col gap-4">
-            <div className="bg-surface-card rounded-2xl p-5 sm:p-6 border border-border-subtle shadow-sm flex flex-col gap-4">
+            <div className="bg-surface-card rounded-2xl p-4 sm:p-6 border border-border-subtle shadow-sm flex flex-col gap-4">
               {/* Title & Pricing Section */}
               <div className="flex flex-col gap-3">
                 <h1 className="font-headline-md text-xl sm:text-2xl font-bold text-ink-primary leading-snug">
@@ -686,16 +686,16 @@ export default function ListingDetailPage() {
                   </div>
 
                   {/* Prominent Action Buttons in Right Column */}
-                  <div className="flex flex-col gap-2.5 pt-1">
+                  <div className="flex flex-col gap-2 sm:gap-2.5 pt-1">
                     {isOwner ? (
                       <>
                         <button
                           type="button"
                           onClick={() => setShowShareModal(true)}
-                          className="w-full h-11 rounded-full bg-primary text-on-primary font-label-md text-sm font-semibold flex items-center justify-center gap-2 shadow-sm hover:opacity-90 transition-opacity cursor-pointer"
+                          className="w-full min-w-0 h-10 sm:h-11 px-4 rounded-full bg-primary text-on-primary font-label-md text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shadow-sm hover:opacity-90 transition-opacity cursor-pointer"
                         >
                           <svg
-                            className="w-5 h-5 shrink-0"
+                            className="w-4 h-4 sm:w-5 sm:h-5 shrink-0"
                             viewBox="0 0 24 24"
                             fill="currentColor"
                             stroke="currentColor"
@@ -705,38 +705,42 @@ export default function ListingDetailPage() {
                           >
                             <path d="M21 11.5L13.5 4v4.5C6.5 9.5 3.5 14 3 20c2.5-3.5 6-5.1 10.5-5.1V19.5L21 11.5z" />
                           </svg>
-                          Chia sẻ tin này
+                          <span className="truncate">Chia sẻ tin này</span>
                         </button>
 
                         <button
                           type="button"
                           onClick={() => setShowDeleteModal(true)}
-                          className="w-full h-11 rounded-full bg-red-600 hover:bg-red-700 text-white font-label-md text-sm font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
+                          className="w-full min-w-0 h-10 sm:h-11 px-4 rounded-full bg-red-600 hover:bg-red-700 text-white font-label-md text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
                         >
-                          <span className="material-symbols-outlined text-[18px]">delete</span>
-                          Gỡ bài đăng
+                          <span className="material-symbols-outlined text-[16px] sm:text-[18px] leading-none shrink-0">delete</span>
+                          <span className="truncate">Gỡ bài đăng</span>
                         </button>
                       </>
                     ) : (
                       <>
-                        <div className="flex items-center gap-2.5">
+                        <div
+                          className={`grid gap-2 sm:gap-2.5 ${
+                            host?.phone || host?.hidePhone ? 'grid-cols-2' : 'grid-cols-1'
+                          }`}
+                        >
                           {host?.phone || host?.hidePhone ? (
                             host?.hidePhone || host?.phone?.includes('*') ? (
                               <button
                                 type="button"
                                 onClick={() => setShowHiddenPhoneModal(true)}
-                                className="flex-1 h-11 rounded-full bg-surface-card border border-border-strong text-ink-primary font-label-md text-sm font-semibold flex items-center justify-center gap-2 hover:bg-surface-container transition-colors shadow-2xs cursor-pointer"
+                                className="min-w-0 h-10 sm:h-11 px-3 sm:px-4 rounded-full bg-surface-card border border-border-strong text-ink-primary font-label-md text-[12px] sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 hover:bg-surface-container transition-colors shadow-2xs cursor-pointer"
                               >
-                                <span className="material-symbols-outlined text-[18px]">call</span>
-                                Gọi điện thoại
+                                <span className="material-symbols-outlined text-[16px] sm:text-[18px] leading-none shrink-0">call</span>
+                                <span className="truncate">Gọi điện thoại</span>
                               </button>
                             ) : (
                               <a
                                 href={`tel:${host.phone}`}
-                                className="flex-1 h-11 rounded-full bg-surface-card border border-border-strong text-ink-primary font-label-md text-sm font-semibold flex items-center justify-center gap-2 hover:bg-surface-container transition-colors shadow-2xs"
+                                className="min-w-0 h-10 sm:h-11 px-3 sm:px-4 rounded-full bg-surface-card border border-border-strong text-ink-primary font-label-md text-[12px] sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 hover:bg-surface-container transition-colors shadow-2xs"
                               >
-                                <span className="material-symbols-outlined text-[18px]">call</span>
-                                Gọi điện thoại
+                                <span className="material-symbols-outlined text-[16px] sm:text-[18px] leading-none shrink-0">call</span>
+                                <span className="truncate">Gọi điện thoại</span>
                               </a>
                             )
                           ) : null}
@@ -752,38 +756,40 @@ export default function ListingDetailPage() {
                                 router.push(`/messages?userId=${host.id}&listingId=${listing.id}`);
                               }
                             }}
-                            className="flex-1 h-11 rounded-full bg-primary text-on-primary font-label-md text-sm font-semibold flex items-center justify-center gap-2 shadow-sm hover:opacity-90 transition-opacity cursor-pointer"
+                            className="min-w-0 h-10 sm:h-11 px-3 sm:px-4 rounded-full bg-primary text-on-primary font-label-md text-[12px] sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm hover:opacity-90 transition-opacity cursor-pointer"
                           >
-                            <span className="material-symbols-outlined text-[18px]">chat</span>
-                            Nhắn tin ngay
+                            <span className="material-symbols-outlined text-[16px] sm:text-[18px] leading-none shrink-0">chat</span>
+                            <span className="truncate">Nhắn tin ngay</span>
                           </button>
                         </div>
 
-                        <div className="flex items-center gap-2.5">
+                        <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
                           <button
                             type="button"
                             disabled={requestingContact}
                             onClick={handleToggleContactRequest}
-                            className={`flex-1 h-11 rounded-full border font-label-md text-sm font-semibold flex items-center justify-center gap-2 transition-colors shadow-2xs cursor-pointer disabled:opacity-60 ${
+                            className={`min-w-0 h-10 sm:h-11 px-3 sm:px-4 rounded-full border font-label-md text-[12px] sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 transition-colors shadow-2xs cursor-pointer disabled:opacity-60 ${
                               hasRequestedContact
                                 ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20'
                                 : 'bg-surface-card border-border-strong text-ink-primary hover:bg-surface-container'
                             }`}
                             title={hasRequestedContact ? 'Nhấn để hủy yêu cầu liên hệ' : 'Gửi yêu cầu để chủ tin liên hệ lại'}
                           >
-                            <span className="material-symbols-outlined text-[18px]">
+                            <span className="material-symbols-outlined text-[16px] sm:text-[18px] leading-none shrink-0">
                               {hasRequestedContact ? 'check_circle' : 'phone_callback'}
                             </span>
-                            {hasRequestedContact ? 'Đã yêu cầu liên hệ' : 'Liên hệ cho tôi'}
+                            <span className="truncate">
+                              {hasRequestedContact ? 'Đã yêu cầu liên hệ' : 'Liên hệ cho tôi'}
+                            </span>
                           </button>
 
                           <button
                             type="button"
                             onClick={() => setShowShareModal(true)}
-                            className="flex-1 h-11 rounded-full bg-primary text-on-primary font-label-md text-sm font-semibold flex items-center justify-center gap-2 shadow-sm hover:opacity-90 transition-opacity cursor-pointer"
+                            className="min-w-0 h-10 sm:h-11 px-3 sm:px-4 rounded-full bg-primary text-on-primary font-label-md text-[12px] sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm hover:opacity-90 transition-opacity cursor-pointer"
                           >
                             <svg
-                              className="w-5 h-5 shrink-0"
+                              className="w-4 h-4 sm:w-5 sm:h-5 shrink-0"
                               viewBox="0 0 24 24"
                               fill="currentColor"
                               stroke="currentColor"
@@ -793,7 +799,7 @@ export default function ListingDetailPage() {
                             >
                               <path d="M21 11.5L13.5 4v4.5C6.5 9.5 3.5 14 3 20c2.5-3.5 6-5.1 10.5-5.1V19.5L21 11.5z" />
                             </svg>
-                            Chia sẻ tin này
+                            <span className="truncate">Chia sẻ tin này</span>
                           </button>
                         </div>
                       </>
@@ -807,17 +813,17 @@ export default function ListingDetailPage() {
       </main>
 
       {/* Floating Bottom Action Bar on Mobile/Tablet */}
-      <footer className="lg:hidden fixed bottom-0 left-0 md:left-52 right-0 z-30 bg-surface-parchment/95 backdrop-blur-xl border-t border-border-subtle py-2.5 px-4 shadow-[0_-4px_16px_rgba(0,0,0,0.05)]">
-        <div className="max-w-xl mx-auto flex items-center gap-2.5">
+      <footer className="lg:hidden fixed bottom-0 left-0 md:left-52 right-0 z-30 bg-surface-parchment/95 backdrop-blur-xl border-t border-border-subtle py-2.5 px-3 sm:px-4 pb-safe shadow-[0_-4px_16px_rgba(0,0,0,0.05)]">
+        <div className="max-w-xl mx-auto flex items-center gap-2 sm:gap-2.5">
           {isOwner ? (
             <>
               <button
                 type="button"
                 onClick={() => setShowShareModal(true)}
-                className="flex-1 h-11 rounded-full bg-primary text-on-primary font-label-md text-label-md font-semibold flex items-center justify-center gap-2 shadow-sm hover:opacity-90 transition-opacity cursor-pointer"
+                className="flex-1 min-w-0 h-10 sm:h-11 px-3 sm:px-4 rounded-full bg-primary text-on-primary font-label-md text-xs sm:text-label-md font-semibold flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm hover:opacity-90 transition-opacity cursor-pointer"
               >
                 <svg
-                  className="w-5 h-5 shrink-0"
+                  className="w-4 h-4 sm:w-5 sm:h-5 shrink-0"
                   viewBox="0 0 24 24"
                   fill="currentColor"
                   stroke="currentColor"
@@ -827,15 +833,15 @@ export default function ListingDetailPage() {
                 >
                   <path d="M21 11.5L13.5 4v4.5C6.5 9.5 3.5 14 3 20c2.5-3.5 6-5.1 10.5-5.1V19.5L21 11.5z" />
                 </svg>
-                Chia sẻ
+                <span className="truncate">Chia sẻ</span>
               </button>
               <button
                 type="button"
                 onClick={() => setShowDeleteModal(true)}
-                className="flex-1 h-11 rounded-full bg-red-600 hover:bg-red-700 text-white font-label-md text-label-md font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
+                className="flex-1 min-w-0 h-10 sm:h-11 px-3 sm:px-4 rounded-full bg-red-600 hover:bg-red-700 text-white font-label-md text-xs sm:text-label-md font-semibold flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm transition-colors cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[20px]">delete</span>
-                Gỡ bài đăng
+                <span className="material-symbols-outlined text-[16px] sm:text-[18px] leading-none shrink-0">delete</span>
+                <span className="truncate">Gỡ bài đăng</span>
               </button>
             </>
           ) : (
@@ -845,18 +851,18 @@ export default function ListingDetailPage() {
                   <button
                     type="button"
                     onClick={() => setShowHiddenPhoneModal(true)}
-                    className="flex-1 h-11 rounded-full bg-surface-card border border-border-strong text-ink-primary font-label-md text-label-md font-semibold flex items-center justify-center gap-2 hover:bg-surface-container transition-colors cursor-pointer"
+                    className="flex-1 min-w-0 h-10 sm:h-11 px-2.5 sm:px-4 rounded-full bg-surface-card border border-border-strong text-ink-primary font-label-md text-[11.5px] min-[380px]:text-[12.5px] sm:text-label-md font-semibold flex items-center justify-center gap-1.5 sm:gap-2 hover:bg-surface-container transition-colors cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-[20px]">call</span>
-                    Gọi điện thoại
+                    <span className="material-symbols-outlined text-[15px] sm:text-[18px] leading-none shrink-0">call</span>
+                    <span className="truncate">Gọi điện thoại</span>
                   </button>
                 ) : (
                   <a
                     href={`tel:${host.phone}`}
-                    className="flex-1 h-11 rounded-full bg-surface-card border border-border-strong text-ink-primary font-label-md text-label-md font-semibold flex items-center justify-center gap-2 hover:bg-surface-container transition-colors"
+                    className="flex-1 min-w-0 h-10 sm:h-11 px-2.5 sm:px-4 rounded-full bg-surface-card border border-border-strong text-ink-primary font-label-md text-[11.5px] min-[380px]:text-[12.5px] sm:text-label-md font-semibold flex items-center justify-center gap-1.5 sm:gap-2 hover:bg-surface-container transition-colors"
                   >
-                    <span className="material-symbols-outlined text-[20px]">call</span>
-                    Gọi điện thoại
+                    <span className="material-symbols-outlined text-[15px] sm:text-[18px] leading-none shrink-0">call</span>
+                    <span className="truncate">Gọi điện thoại</span>
                   </a>
                 )
               ) : null}
@@ -872,10 +878,10 @@ export default function ListingDetailPage() {
                     router.push(`/messages?userId=${host.id}&listingId=${listing.id}`);
                   }
                 }}
-                className="flex-1 h-11 rounded-full bg-primary text-on-primary font-label-md text-label-md font-semibold flex items-center justify-center gap-2 shadow-sm hover:opacity-90 transition-opacity cursor-pointer"
+                className="flex-1 min-w-0 h-10 sm:h-11 px-2.5 sm:px-4 rounded-full bg-primary text-on-primary font-label-md text-[11.5px] min-[380px]:text-[12.5px] sm:text-label-md font-semibold flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm hover:opacity-90 transition-opacity cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[20px]">chat</span>
-                Liên hệ ngay
+                <span className="material-symbols-outlined text-[15px] sm:text-[18px] leading-none shrink-0">chat</span>
+                <span className="truncate">Liên hệ ngay</span>
               </button>
 
               <button
@@ -884,13 +890,13 @@ export default function ListingDetailPage() {
                 aria-label={hasRequestedContact ? 'Đã yêu cầu liên hệ' : 'Liên hệ cho tôi'}
                 title={hasRequestedContact ? 'Nhấn để hủy yêu cầu liên hệ' : 'Liên hệ cho tôi'}
                 onClick={handleToggleContactRequest}
-                className={`w-11 h-11 shrink-0 rounded-full border flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60 ${
+                className={`w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-full border flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60 ${
                   hasRequestedContact
                     ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-700 dark:text-emerald-400'
                     : 'bg-surface-card border-border-strong text-ink-primary hover:bg-surface-container'
                 }`}
               >
-                <span className="material-symbols-outlined text-[20px]">
+                <span className="material-symbols-outlined text-[18px] sm:text-[20px] leading-none">
                   {hasRequestedContact ? 'check_circle' : 'phone_callback'}
                 </span>
               </button>
@@ -899,10 +905,10 @@ export default function ListingDetailPage() {
                 type="button"
                 aria-label="Chia sẻ tin này"
                 onClick={() => setShowShareModal(true)}
-                className="w-11 h-11 shrink-0 rounded-full bg-surface-card border border-border-strong text-ink-primary flex items-center justify-center hover:bg-surface-container transition-colors cursor-pointer"
+                className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-full bg-surface-card border border-border-strong text-ink-primary flex items-center justify-center hover:bg-surface-container transition-colors cursor-pointer"
               >
                 <svg
-                  className="w-5 h-5"
+                  className="w-4.5 h-4.5 sm:w-5 sm:h-5"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
