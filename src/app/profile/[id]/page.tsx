@@ -222,6 +222,7 @@ export default function UserProfilePage() {
                   <img
                     src={displayAvatar}
                     alt={profileUser.fullName || 'User'}
+                    referrerPolicy="no-referrer"
                     className="w-18 h-18 sm:w-20 sm:h-20 rounded-full object-cover border-2 border-border-strong shadow-sm"
                   />
                 ) : (

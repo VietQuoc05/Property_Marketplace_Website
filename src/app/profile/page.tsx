@@ -504,6 +504,7 @@ export default function ProfilePage() {
                       <img
                         src={displayAvatar}
                         alt={user?.fullName || 'User Avatar'}
+                        referrerPolicy="no-referrer"
                         className="w-18 h-18 sm:w-20 sm:h-20 rounded-full object-cover border-2 border-border-strong shadow-sm group-hover:opacity-85 transition-opacity"
                         onError={(e) => {
                           (e.target as HTMLElement).style.display = 'none';
@@ -578,25 +579,26 @@ export default function ProfilePage() {
               </div>
 
               {/* Quick actions: Chỉnh sửa thông tin & Cài đặt tài khoản */}
-              <div className="flex items-center gap-2.5 flex-wrap shrink-0">
+              <div className="flex items-center gap-2.5 shrink-0 w-full sm:w-auto">
                 {!isEditingInfo ? (
-                  <>
+                  <div className="grid grid-cols-2 gap-2.5 w-full sm:w-auto">
                     <button
                       type="button"
                       onClick={handleStartEditInfo}
-                      className="px-5 py-2.5 rounded-full bg-primary text-on-primary font-label-md text-label-md shadow-sm hover:opacity-90 flex items-center gap-2 transition-all cursor-pointer hover:shadow-md active:scale-95"
+                      className="h-11 px-4 sm:px-5 rounded-full bg-primary border border-primary text-on-primary font-label-md text-label-md whitespace-nowrap shadow-sm hover:opacity-90 flex items-center justify-center gap-2 transition-all cursor-pointer hover:shadow-md active:scale-95"
                     >
+                      <span className="material-symbols-outlined text-[18px] leading-none">edit_square</span>
                       <span>Chỉnh sửa thông tin</span>
                     </button>
                     <button
                       type="button"
                       onClick={handleOpenPrivacyModal}
-                      className="px-5 py-2.5 rounded-full bg-surface-card border border-border-strong text-ink-primary hover:bg-surface-container font-label-md text-label-md shadow-xs flex items-center gap-2 transition-all cursor-pointer active:scale-95"
+                      className="h-11 px-4 sm:px-5 rounded-full bg-surface-card border border-border-strong text-ink-primary hover:bg-surface-container font-label-md text-label-md whitespace-nowrap shadow-xs flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95"
                     >
-                      <span className="material-symbols-outlined text-[18px]">settings</span>
+                      <span className="material-symbols-outlined text-[18px] leading-none">settings</span>
                       <span>Cài đặt tài khoản</span>
                     </button>
-                  </>
+                  </div>
                 ) : (
                   <div className="flex items-center gap-2">
                     <button

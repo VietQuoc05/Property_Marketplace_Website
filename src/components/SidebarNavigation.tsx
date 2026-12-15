@@ -19,6 +19,7 @@ export const SidebarNavigation: React.FC = () => {
   const router = useRouter();
 
   const [user, setUser] = useState<UserInfo | null>(null);
+  const [avatarError, setAvatarError] = useState<boolean>(false);
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const [isNotifOpen, setIsNotifOpen] = useState<boolean>(false);
   const [isMoreOpen, setIsMoreOpen] = useState<boolean>(false);
@@ -29,7 +30,16 @@ export const SidebarNavigation: React.FC = () => {
 
   // Fetch current user details
   const fetchCurrentUser = async () => {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
+    if (typeof window === 'undefined') return;
+
+    // Immediately capture OAuth callback token from URL before HomePage's useEffect cleans it up
+    const urlParams = new URLSearchParams(window.location.search);
+    const urlToken = urlParams.get('token') || urlParams.get('accessToken');
+    if (urlToken) {
+      localStorage.setItem('accessToken', urlToken);
+    }
+
+    const token = localStorage.getItem('accessToken');
     if (!token) {
       setUser(null);
       return;
@@ -41,7 +51,10 @@ export const SidebarNavigation: React.FC = () => {
       });
       if (res.ok) {
         const data = await res.json();
+        setAvatarError(false);
         setUser(data);
+      } else if (res.status === 401) {
+        setUser(null);
       }
     } catch {
       // Backend unavailable or network error
@@ -154,6 +167,13 @@ export const SidebarNavigation: React.FC = () => {
       checkUnreadNotifications();
       checkUnreadMessages();
     };
+    const handleUserSynced = (e: Event) => {
+      const custom = e as CustomEvent<UserInfo>;
+      if (custom.detail) {
+        setAvatarError(false);
+        setUser(custom.detail);
+      }
+    };
     const handleMessagesUpdate = () => checkUnreadMessages();
     const handleWindowFocus = () => {
       checkUnreadNotifications();
@@ -173,6 +193,7 @@ export const SidebarNavigation: React.FC = () => {
     };
 
     window.addEventListener('haven:user-updated', handleUserUpdate);
+    window.addEventListener('haven:user-synced', handleUserSynced);
     window.addEventListener('haven:messages-updated', handleMessagesUpdate);
     window.addEventListener('haven:toggle-notifications', handleToggleNotifications);
     window.addEventListener('focus', handleWindowFocus);
@@ -188,6 +209,7 @@ export const SidebarNavigation: React.FC = () => {
       clearInterval(notifInterval);
       clearInterval(msgInterval);
       window.removeEventListener('haven:user-updated', handleUserUpdate);
+      window.removeEventListener('haven:user-synced', handleUserSynced);
       window.removeEventListener('haven:messages-updated', handleMessagesUpdate);
       window.removeEventListener('haven:toggle-notifications', handleToggleNotifications);
       window.removeEventListener('focus', handleWindowFocus);
@@ -248,10 +270,21 @@ export const SidebarNavigation: React.FC = () => {
       }
     };
 
-    const fullAvatarUrl = user?.avatarUrl
-      ? user.avatarUrl.startsWith('http')
-        ? user.avatarUrl
-        : `${apiUrl}${user.avatarUrl}`
+    const fullAvatarUrl =
+      user?.avatarUrl && !avatarError
+        ? user.avatarUrl.startsWith('http')
+          ? user.avatarUrl
+          : `${apiUrl}${user.avatarUrl}`
+        : null;
+
+    const userInitials = user?.fullName
+      ? user.fullName
+          .split(' ')
+          .filter(Boolean)
+          .map((n) => n[0])
+          .join('')
+          .substring(0, 2)
+          .toUpperCase()
       : null;
 
     const isHomeActive =
@@ -600,11 +633,22 @@ export const SidebarNavigation: React.FC = () => {
                       <img
                         src={fullAvatarUrl}
                         alt={user?.fullName || 'User'}
+                        referrerPolicy="no-referrer"
+                        onError={() => setAvatarError(true)}
                         className={`w-6 h-6 rounded-full object-cover transition-all ${isActive
                             ? 'ring-2 ring-ink-primary ring-offset-2 scale-105'
                             : 'ring-1 ring-border-subtle group-hover:scale-105'
                           }`}
                       />
+                    ) : userInitials ? (
+                      <div
+                        className={`w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center text-[10px] font-bold ${isActive
+                            ? 'ring-2 ring-ink-primary ring-offset-2 scale-105'
+                            : 'group-hover:scale-105'
+                          }`}
+                      >
+                        {userInitials}
+                      </div>
                     ) : (
                       <div
                         className={`w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center text-xs font-semibold ${isActive
@@ -846,12 +890,24 @@ export const SidebarNavigation: React.FC = () => {
                     <img
                       src={fullAvatarUrl}
                       alt={user?.fullName || 'Profile'}
+                      referrerPolicy="no-referrer"
+                      onError={() => setAvatarError(true)}
                       className={`w-[22px] h-[22px] rounded-full object-cover ${
                         isProfileSectionActive
                           ? 'ring-2 ring-ink-primary ring-offset-1'
                           : 'ring-1 ring-border-subtle'
                       }`}
                     />
+                  ) : userInitials ? (
+                    <div
+                      className={`w-[22px] h-[22px] rounded-full bg-primary text-on-primary flex items-center justify-center text-[9px] font-bold ${
+                        isProfileSectionActive
+                          ? 'ring-2 ring-ink-primary ring-offset-1'
+                          : ''
+                      }`}
+                    >
+                      {userInitials}
+                    </div>
                   ) : (
                     <span
                       className="material-symbols-outlined text-[23px]"

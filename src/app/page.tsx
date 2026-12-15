@@ -273,6 +273,7 @@ export default function Home() {
       if (urlToken) {
         localStorage.setItem('accessToken', urlToken);
         window.history.replaceState({}, document.title, window.location.pathname);
+        window.dispatchEvent(new Event('haven:user-updated'));
       }
 
       // 2. Determine initial filters: check current URL first, else fallback to sessionStorage
@@ -372,6 +373,7 @@ export default function Home() {
         // If token is invalid or expired, clear it and still load feed as guest
         if (authRes.status === 401) {
           localStorage.removeItem('accessToken');
+          window.dispatchEvent(new Event('haven:user-updated'));
           setUser(null);
           setFavoriteIds(new Set());
           if (feedRes.ok) {
@@ -388,6 +390,9 @@ export default function Home() {
           if (isCancelled) return;
           setUser(userData);
           setNetworkError(false);
+          window.dispatchEvent(
+            new CustomEvent('haven:user-synced', { detail: userData }),
+          );
         }
 
         if (favRes.ok) {
