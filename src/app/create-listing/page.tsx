@@ -491,11 +491,10 @@ export default function CreateListingPage() {
               key={item.value}
               type="button"
               onClick={() => toggleAmenity(item.value)}
-              className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                isSelected
+              className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-left transition-all cursor-pointer ${isSelected
                   ? 'bg-primary text-on-primary border-primary shadow-xs'
                   : 'bg-surface-container/50 text-ink-secondary border-border-subtle hover:bg-surface-container hover:text-ink-primary'
-              }`}
+                }`}
             >
               <span className="material-symbols-outlined !text-[19px] shrink-0">{item.icon}</span>
               <span className="font-label-md text-xs sm:text-[13px] font-medium leading-tight truncate">
@@ -648,11 +647,10 @@ export default function CreateListingPage() {
                     onDragOver={handleDragOver}
                     onDragLeave={handleDragLeave}
                     onDrop={handleDrop}
-                    className={`relative w-full min-h-[224px] sm:min-h-[238px] rounded-xl border-2 border-dashed flex flex-col items-center justify-center p-5 text-center cursor-pointer transition-all ${
-                      isDragging
+                    className={`relative w-full min-h-[224px] sm:min-h-[238px] rounded-xl border-2 border-dashed flex flex-col items-center justify-center p-5 text-center cursor-pointer transition-all ${isDragging
                         ? 'border-primary bg-primary/5 scale-[1.01]'
                         : 'border-border-strong hover:border-primary bg-surface-container/30 hover:bg-surface-container/60'
-                    }`}
+                      }`}
                   >
                     <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mb-2.5">
                       <span className="material-symbols-outlined !text-[25px]">add_a_photo</span>
@@ -664,13 +662,7 @@ export default function CreateListingPage() {
                       Kéo thả hoặc bấm để chọn ảnh từ thiết bị
                     </p>
                     <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/12 border border-amber-500/30 text-amber-800 text-[11px] sm:text-xs font-medium mb-3">
-                      <span
-                        className="material-symbols-outlined !text-[14px] text-accent-warm shrink-0"
-                        style={{ fontVariationSettings: "'FILL' 1" }}
-                      >
-                        star
-                      </span>
-                      <span>Ảnh đầu tiên (1/N) sẽ xuất hiện làm ảnh bìa trên bảng tin</span>
+                      <span>Ảnh đầu tiên sẽ xuất hiện làm ảnh bìa trên bảng tin</span>
                     </div>
                     <span className="px-4 py-2 rounded-full bg-primary text-on-primary font-label-md text-xs sm:text-[13px] font-semibold shadow-xs hover:opacity-90 transition-opacity">
                       Chọn ảnh từ máy
@@ -735,15 +727,14 @@ export default function CreateListingPage() {
                                 ? `Ảnh 1/${imagePreviews.length} • Ảnh bìa hiển thị trên bảng tin`
                                 : `Ảnh ${idx + 1}/${imagePreviews.length} • Bấm để xem hoặc kéo thả sang vị trí số 1`
                             }
-                            className={`relative w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 border-2 transition-all cursor-pointer group select-none ${
-                              isDragTarget
+                            className={`relative w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 border-2 transition-all cursor-pointer group select-none ${isDragTarget
                                 ? 'border-accent-warm ring-2 ring-accent-warm/30 scale-105'
                                 : isSelected
                                   ? 'border-primary ring-2 ring-primary/20 shadow-xs'
                                   : isFirstFeedImage
                                     ? 'border-amber-400 opacity-95 hover:opacity-100'
                                     : 'border-transparent opacity-75 hover:opacity-100'
-                            }`}
+                              }`}
                           >
                             <img
                               src={src}
@@ -963,11 +954,10 @@ export default function CreateListingPage() {
 
                 {/* Dynamic Metrics based on listingType (Hide bedrooms/bathrooms for OFFICE & LAND) */}
                 <div
-                  className={`grid gap-2.5 ${
-                    listingType === 'OFFICE' || listingType === 'LAND'
+                  className={`grid gap-2.5 ${listingType === 'OFFICE' || listingType === 'LAND'
                       ? 'grid-cols-1'
                       : 'grid-cols-1 sm:grid-cols-3'
-                  }`}
+                    }`}
                 >
                   <Input
                     compact
@@ -1089,9 +1079,9 @@ export default function CreateListingPage() {
                   submitting ||
                   Boolean(
                     areaError ||
-                      (listingType !== 'OFFICE' &&
-                        listingType !== 'LAND' &&
-                        (bedroomsError || bathroomsError))
+                    (listingType !== 'OFFICE' &&
+                      listingType !== 'LAND' &&
+                      (bedroomsError || bathroomsError))
                   )
                 }
               >
