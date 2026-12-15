@@ -299,11 +299,11 @@ export const ChatSettingsModal: React.FC<ChatSettingsModalProps> = ({
   const directRecipientAvatar = getAvatarUrl(directRecipient?.avatarUrl);
   const directRecipientInitials = directRecipient?.fullName
     ? directRecipient.fullName
-        .split(' ')
-        .map((n) => n[0])
-        .join('')
-        .substring(0, 2)
-        .toUpperCase()
+      .split(' ')
+      .map((n) => n[0])
+      .join('')
+      .substring(0, 2)
+      .toUpperCase()
     : 'U';
 
   return (
@@ -312,9 +312,8 @@ export const ChatSettingsModal: React.FC<ChatSettingsModalProps> = ({
       onClick={onClose}
     >
       <div
-        className={`w-full ${
-          isContract ? 'max-w-lg' : 'max-w-md'
-        } bg-surface-card rounded-2xl shadow-2xl border border-border-subtle overflow-hidden flex flex-col max-h-[88vh] animate-scale-up`}
+        className={`w-full ${isContract ? 'max-w-lg' : 'max-w-md'
+          } bg-surface-card rounded-2xl shadow-2xl border border-border-subtle overflow-hidden flex flex-col max-h-[88vh] animate-scale-up`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -405,9 +404,8 @@ export const ChatSettingsModal: React.FC<ChatSettingsModalProps> = ({
                       </span>
                       {conversation.contract?.status && (
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                            formatContractStatus(conversation.contract.status).color
-                          }`}
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${formatContractStatus(conversation.contract.status).color
+                            }`}
                         >
                           {formatContractStatus(conversation.contract.status).label}
                         </span>
@@ -471,11 +469,11 @@ export const ChatSettingsModal: React.FC<ChatSettingsModalProps> = ({
                               <div className="w-10 h-10 rounded-full bg-secondary-container text-ink-primary flex items-center justify-center font-bold text-xs group-hover:ring-2 group-hover:ring-primary transition-all">
                                 {member.fullName
                                   ? member.fullName
-                                      .split(' ')
-                                      .map((n) => n[0])
-                                      .join('')
-                                      .substring(0, 2)
-                                      .toUpperCase()
+                                    .split(' ')
+                                    .map((n) => n[0])
+                                    .join('')
+                                    .substring(0, 2)
+                                    .toUpperCase()
                                   : 'U'}
                               </div>
                             )}
@@ -635,6 +633,7 @@ export const ChatSettingsModal: React.FC<ChatSettingsModalProps> = ({
                       <img
                         src={directRecipientAvatar}
                         alt={directRecipient?.fullName || 'Người nhận'}
+                        referrerPolicy="no-referrer"
                         className="w-12 h-12 rounded-full object-cover border border-border-subtle group-hover:ring-2 group-hover:ring-primary transition-all"
                       />
                     ) : (
@@ -653,7 +652,7 @@ export const ChatSettingsModal: React.FC<ChatSettingsModalProps> = ({
                     </span>
                     <div className="flex items-center gap-2 mt-1 flex-wrap">
                       <span className="px-2 py-0.5 rounded-full bg-surface-container text-ink-secondary text-[11px] font-medium">
-                        Đoạn chat trực tiếp 1-1
+                        Đoạn chat trực tiếp
                       </span>
                     </div>
                   </div>

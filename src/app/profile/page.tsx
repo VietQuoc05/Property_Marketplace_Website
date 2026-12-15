@@ -547,10 +547,10 @@ export default function ProfilePage() {
                   </div>
 
                   <div className="flex items-center gap-4 sm:gap-6 flex-wrap mt-2 text-ink-secondary text-sm">
-                    {(user?.email || user?.hideEmail) && (
+                    {user?.email && !user.hideEmail && (
                       <span className="flex items-center gap-1.5">
                         <span className="material-symbols-outlined text-[16px] text-ink-tertiary">mail</span>
-                        {user?.hideEmail ? 'Email đã ẩn' : user?.email}
+                        {user.email}
                       </span>
                     )}
                     {user?.phone ? (
@@ -1026,7 +1026,7 @@ export default function ProfilePage() {
                       Ẩn email
                     </div>
                     <p className="text-xs text-ink-secondary leading-relaxed mt-1">
-                      Hiển thị trạng thái &quot;Email đã ẩn&quot; thay cho địa chỉ email thật trên trang cá nhân.
+                      Ẩn địa chỉ email khỏi trang cá nhân của bạn. Khi tắt tùy chọn này, email sẽ hiển thị như bình thường.
                     </p>
                   </div>
                 </div>

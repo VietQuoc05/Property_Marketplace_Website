@@ -240,12 +240,10 @@ export default function UserProfilePage() {
                 </div>
 
                 <div className="flex items-center gap-4 sm:gap-6 flex-wrap mt-2 text-ink-secondary text-sm">
-                  {(profileUser.email || profileUser.hideEmail) && (
+                  {profileUser.email && !profileUser.hideEmail && profileUser.email !== 'Email đã ẩn' && (
                     <span className="flex items-center gap-1.5">
                       <span className="material-symbols-outlined text-[16px] text-ink-tertiary">mail</span>
-                      {profileUser.hideEmail || profileUser.email === 'Email đã ẩn'
-                        ? 'Email đã ẩn'
-                        : profileUser.email}
+                      {profileUser.email}
                     </span>
                   )}
                   {profileUser.phone && (
