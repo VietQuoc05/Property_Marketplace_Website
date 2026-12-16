@@ -320,7 +320,7 @@ export default function ListingDetailPage() {
       document.title = listing.title;
     }
     return () => {
-      document.title = 'Tìm nhà dễ dàng - Homers';
+      document.title = 'Nền tảng mua bán, cho thuê bất động sản toàn quốc uy tín - Homers';
     };
   }, [listing?.title]);
 

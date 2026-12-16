@@ -9,6 +9,7 @@ import { FilterModal } from '@/components/FilterModal';
 import { getSocket } from '@/lib/socket';
 import {
   buildFilterUrl,
+  DEFAULT_HOMEPAGE_TITLE,
   getFilterSummaryText,
   parseFilterUrl,
   FilterState,
@@ -127,12 +128,10 @@ export default function Home() {
 
   // Synchronize browser tab title with active filter summary
   useEffect(() => {
-    document.title = filterSummaryText
-      ? filterSummaryText.replace(/\s*\/\s*/g, ', ')
-      : 'Tìm nhà dễ dàng - Homers';
+    document.title = filterSummaryText || DEFAULT_HOMEPAGE_TITLE;
 
     return () => {
-      document.title = 'Tìm nhà dễ dàng - Homers';
+      document.title = DEFAULT_HOMEPAGE_TITLE;
     };
   }, [filterSummaryText]);
 

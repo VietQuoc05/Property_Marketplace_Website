@@ -145,9 +145,20 @@ export function buildFilterUrl(filters: FilterState, searchTerm?: string): strin
   return query ? `${path}?${query}` : path;
 }
 
+export const DEFAULT_HOMEPAGE_TITLE =
+  'Nền tảng mua bán, cho thuê bất động sản toàn quốc uy tín - Homers';
+
+const LISTING_TYPE_LOWER_LABELS: Record<string, string> = {
+  APARTMENT: 'căn hộ, chung cư',
+  HOUSE: 'nhà',
+  LAND: 'đất',
+  ROOM: 'trọ',
+  OFFICE: 'mặt bằng, văn phòng',
+};
+
 /**
- * Generates the human-friendly summary text shown right below "Gợi ý cho bạn hôm nay".
- * Example: "Cho thuê/Bán Căn hộ/Chung cư tại Đà Nẵng, Liên Chiểu, Hòa Minh"
+ * Generates the human-friendly summary & browser tab title text for active filters.
+ * Example: "Mua bán, cho thuê căn hộ, chung cư tại Đà Nẵng, Liên Chiểu, Hòa Minh"
  */
 export function getFilterSummaryText(filters: FilterState): string | null {
   const hasSaleType = Boolean(filters.saleType);
@@ -167,19 +178,18 @@ export function getFilterSummaryText(filters: FilterState): string | null {
     return null;
   }
 
-  // 1. Transaction: "Cho thuê", "Bán", or "Cho thuê/Bán"
-  let actionText = 'Cho thuê/Bán';
+  // 1. Transaction: "Cho thuê", "Mua bán", or "Mua bán, cho thuê" when All
+  let actionText = 'Mua bán, cho thuê';
   if (filters.saleType === 'RENT') {
     actionText = 'Cho thuê';
   } else if (filters.saleType === 'SALE') {
-    actionText = 'Bán';
+    actionText = 'Mua bán';
   }
 
-  // 2. Listing type: "Căn hộ/Chung cư", "Nhà phố", etc.
-  let typeText = 'Bất động sản';
-  if (filters.listingType && LISTING_TYPE_SLUGS[filters.listingType]) {
-    typeText = LISTING_TYPE_SLUGS[filters.listingType].label;
-  }
+  // 2. Listing type in lowercase ("căn hộ, chung cư", "mặt bằng, văn phòng", "nhà", "đất", "trọ", "bất động sản")
+  const typeText =
+    (filters.listingType && LISTING_TYPE_LOWER_LABELS[filters.listingType]) ||
+    'bất động sản';
 
   // 3. Location: "tại Đà Nẵng, Liên Chiểu, Hòa Minh" or "trên toàn quốc"
   let locationText = '';

@@ -10,7 +10,7 @@ const beVietnamPro = Be_Vietnam_Pro({
 });
 
 export const metadata: Metadata = {
-  title: "Tìm nhà dễ dàng - Homers",
+  title: "Nền tảng mua bán, cho thuê bất động sản toàn quốc uy tín - Homers",
   description: "Tìm không gian sống lý tưởng của bạn tại Việt Nam",
   icons: {
     icon: "/favicon.svg",
