@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { ListingCard } from '@/components/ListingCard';
 import { ProfileSkeleton, ListingCardSkeleton } from '@/components/ui/Skeleton';
+import { openAuthModal } from '@/lib/auth-modal';
 
 interface UserProfile {
   id: string;
@@ -52,7 +53,7 @@ export default function UserProfilePage() {
     async function fetchUserProfileAndListings() {
       const token = localStorage.getItem('accessToken');
       if (!token) {
-        router.push('/login');
+        router.replace('/?auth=1');
         return;
       }
 
@@ -144,7 +145,7 @@ export default function UserProfilePage() {
   const handleFavoriteToggle = async (listingId: string) => {
     const token = localStorage.getItem('accessToken');
     if (!token) {
-      router.push('/login');
+      openAuthModal({ postLogin: 'home' });
       return;
     }
 

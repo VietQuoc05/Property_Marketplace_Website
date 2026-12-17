@@ -3,6 +3,7 @@
 import React from 'react';
 import { usePathname } from 'next/navigation';
 import { SidebarNavigation } from './SidebarNavigation';
+import { AuthModal } from './AuthModal';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -27,6 +28,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       >
         {children}
       </div>
+      <AuthModal />
     </div>
   );
 };

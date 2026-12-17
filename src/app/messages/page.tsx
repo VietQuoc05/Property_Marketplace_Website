@@ -1018,7 +1018,7 @@ function MessagesContent() {
     async function initMessages() {
       const token = localStorage.getItem('accessToken');
       if (!token) {
-        router.push('/login');
+        router.replace('/?auth=1');
         return;
       }
 
@@ -1029,7 +1029,7 @@ function MessagesContent() {
         });
         if (!userRes.ok) {
           localStorage.removeItem('accessToken');
-          router.push('/login');
+          router.replace('/?auth=1');
           return;
         }
         const me = await userRes.json();

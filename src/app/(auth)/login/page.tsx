@@ -11,6 +11,7 @@ export default function AuthPage() {
   const [isLogin, setIsLogin] = useState(true);
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [agreedToTerms, setAgreedToTerms] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -65,6 +66,11 @@ export default function AuthPage() {
 
     if (!agreedToTerms) {
       setError('Vui lòng đồng ý với Điều khoản dịch vụ & Chính sách bảo mật của Homers.');
+      return;
+    }
+
+    if (!isLogin && password !== confirmPassword) {
+      setError('Mật khẩu xác nhận không khớp. Vui lòng kiểm tra lại.');
       return;
     }
 
@@ -172,7 +178,7 @@ export default function AuthPage() {
               : 'text-ink-secondary bg-transparent hover:text-ink-primary'
               }`}
             style={isLogin ? { boxShadow: 'inset 0 0.5px 0 0 rgba(255, 255, 255, 0.2), inset 0 0 0 0.5px rgba(0, 0, 0, 0.2), 0 1px 2px 0 rgba(0, 0, 0, 0.05)' } : {}}
-            onClick={() => { setIsLogin(true); setError(''); }}
+            onClick={() => { setIsLogin(true); setError(''); setConfirmPassword(''); }}
           >
             <span className="material-symbols-outlined text-[16px]">login</span>
             Đăng nhập
@@ -235,13 +241,46 @@ export default function AuthPage() {
               icon="lock"
               placeholder="••••••••"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (error) setError('');
+              }}
+              minLength={!isLogin ? 8 : undefined}
               required
             />
           </div>
 
+          {!isLogin && (
+            <Input
+              label="Xác nhận mật khẩu"
+              isPassword
+              icon="lock"
+              placeholder="••••••••"
+              value={confirmPassword}
+              onChange={(e) => {
+                setConfirmPassword(e.target.value);
+                if (error) setError('');
+              }}
+              error={
+                !isLogin && confirmPassword.length > 0 && password !== confirmPassword
+                  ? 'Mật khẩu xác nhận không khớp.'
+                  : undefined
+              }
+              required={!isLogin}
+            />
+          )}
 
-          <Button type="submit" variant="primary" fullWidth className="mt-2" icon="arrow_forward" disabled={loading}>
+          <Button
+            type="submit"
+            variant="primary"
+            fullWidth
+            className="mt-2"
+            icon="arrow_forward"
+            disabled={
+              loading ||
+              (!isLogin && confirmPassword.length > 0 && password !== confirmPassword)
+            }
+          >
             {loading ? 'Đang xử lý...' : (isLogin ? 'Đăng nhập ngay' : 'Tạo tài khoản mới')}
           </Button>
         </form>

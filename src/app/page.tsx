@@ -7,6 +7,7 @@ import { ListingCard } from '@/components/ListingCard';
 import { ListingCardSkeleton } from '@/components/ui/Skeleton';
 import { FilterModal } from '@/components/FilterModal';
 import { getSocket } from '@/lib/socket';
+import { openAuthModal, POST_OAUTH_REDIRECT_KEY } from '@/lib/auth-modal';
 import {
   buildFilterUrl,
   DEFAULT_HOMEPAGE_TITLE,
@@ -269,10 +270,30 @@ export default function Home() {
       // 1. Extract token from URL query string if returning from OAuth callback (Google/Facebook)
       const urlParams = new URLSearchParams(window.location.search);
       const urlToken = urlParams.get('token') || urlParams.get('accessToken');
+      const shouldOpenAuth = urlParams.get('auth') === '1';
+
       if (urlToken) {
         localStorage.setItem('accessToken', urlToken);
         window.history.replaceState({}, document.title, window.location.pathname);
         window.dispatchEvent(new Event('haven:user-updated'));
+
+        const savedOAuthRedirect = sessionStorage.getItem(POST_OAUTH_REDIRECT_KEY);
+        sessionStorage.removeItem(POST_OAUTH_REDIRECT_KEY);
+        if (savedOAuthRedirect && savedOAuthRedirect.startsWith('/listings/')) {
+          router.replace(savedOAuthRedirect);
+          return;
+        }
+      } else if (shouldOpenAuth) {
+        urlParams.delete('auth');
+        const nextSearch = urlParams.toString();
+        window.history.replaceState(
+          {},
+          document.title,
+          window.location.pathname + (nextSearch ? `?${nextSearch}` : ''),
+        );
+        if (!localStorage.getItem('accessToken')) {
+          openAuthModal({ postLogin: 'home' });
+        }
       }
 
       // 2. Determine initial filters: check current URL first, else fallback to sessionStorage
@@ -280,7 +301,11 @@ export default function Home() {
       const currentParams = new URLSearchParams(window.location.search);
       const isRootPath = currentPath === '/' || currentPath === '';
       const hasQueryParams = Array.from(currentParams.keys()).some(
-        (key) => key !== 'token' && key !== 'accessToken' && key !== 'focusSearch'
+        (key) =>
+          key !== 'token' &&
+          key !== 'accessToken' &&
+          key !== 'focusSearch' &&
+          key !== 'auth',
       );
 
       let initialFilters: FilterState = {};
@@ -422,8 +447,54 @@ export default function Home() {
 
     checkUserAndFetchListings();
 
+    const handleUserUpdatedOnHome = () => {
+      const token =
+        typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+      if (!token) {
+        setUser(null);
+        setFavoriteIds(new Set());
+        setUnreadNotifCount(0);
+        return;
+      }
+
+      fetch(`${apiUrl}/auth/me`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data) setUser(data);
+        })
+        .catch(() => {});
+
+      fetch(`${apiUrl}/listings/interested/me`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+        .then((r) => (r.ok ? r.json() : []))
+        .then((favData) => {
+          if (Array.isArray(favData)) {
+            setFavoriteIds(new Set(favData.map((item: any) => item.id)));
+          }
+        })
+        .catch(() => {});
+
+      fetch(`${apiUrl}/notifications`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((notifData) => {
+          if (notifData && typeof notifData.unreadCount === 'number') {
+            setUnreadNotifCount(notifData.unreadCount);
+          }
+        })
+        .catch(() => {});
+    };
+
+    window.addEventListener('haven:user-updated', handleUserUpdatedOnHome);
+
     return () => {
       isCancelled = true;
+      window.removeEventListener('haven:user-updated', handleUserUpdatedOnHome);
     };
   }, [router]);
 
@@ -520,7 +591,7 @@ export default function Home() {
   const handleFavoriteToggle = async (listingId: string, currentFav: boolean) => {
     const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
     if (!token) {
-      router.push('/login');
+      openAuthModal({ postLogin: 'home' });
       return;
     }
 
@@ -837,9 +908,25 @@ export default function Home() {
                       }
                     }}
                     onHostClick={(hId) => {
+                      const token =
+                        typeof window !== 'undefined'
+                          ? localStorage.getItem('accessToken')
+                          : null;
+                      if (!token) {
+                        openAuthModal({ postLogin: 'home' });
+                        return;
+                      }
                       router.push(`/profile/${hId}`);
                     }}
                     onContactClick={() => {
+                      const token =
+                        typeof window !== 'undefined'
+                          ? localStorage.getItem('accessToken')
+                          : null;
+                      if (!token) {
+                        openAuthModal({ postLogin: 'home' });
+                        return;
+                      }
                       if (hostId) {
                         router.push(`/messages?userId=${hostId}`);
                       }

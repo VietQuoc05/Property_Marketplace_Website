@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { ProfileSkeleton } from '@/components/ui/Skeleton';
+import { openAuthModal } from '@/lib/auth-modal';
 
 interface UserProfile {
   id?: string;
@@ -92,7 +93,7 @@ export default function ProfilePage() {
       const token = localStorage.getItem('accessToken');
 
       if (!token) {
-        router.push('/login');
+        router.replace('/?auth=1');
         return;
       }
 
@@ -104,7 +105,7 @@ export default function ProfilePage() {
 
         if (!userRes.ok) {
           localStorage.removeItem('accessToken');
-          router.push('/login');
+          router.replace('/?auth=1');
           return;
         }
 
@@ -378,7 +379,7 @@ export default function ProfilePage() {
 
     const token = localStorage.getItem('accessToken');
     if (!token) {
-      router.push('/login');
+      openAuthModal({ postLogin: 'home' });
       return;
     }
 
@@ -446,7 +447,10 @@ export default function ProfilePage() {
       }
     }
     localStorage.removeItem('accessToken');
-    router.push('/login');
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('haven:user-updated'));
+    }
+    router.push('/');
   };
 
   if (loading) {

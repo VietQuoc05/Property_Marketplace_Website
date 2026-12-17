@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { NotificationModal } from './NotificationModal';
 import { getSavedFeedUrl } from '@/lib/filter-url';
+import { openAuthModal } from '@/lib/auth-modal';
 
 import { getSocket } from '@/lib/socket';
 
@@ -186,7 +187,7 @@ export const SidebarNavigation: React.FC = () => {
           ? localStorage.getItem('accessToken')
           : null;
       if (!token) {
-        router.push('/login');
+        openAuthModal({ postLogin: 'home' });
         return;
       }
       setIsNotifOpen((prev) => !prev);
@@ -245,7 +246,20 @@ export const SidebarNavigation: React.FC = () => {
     localStorage.removeItem('accessToken');
     setUser(null);
     setIsMoreOpen(false);
-    router.push('/login');
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('haven:user-updated'));
+    }
+    router.push('/');
+  };
+
+  const handleRequireAuthNav = (
+    e: React.MouseEvent,
+    postLogin: 'stay' | 'home' = 'home',
+  ) => {
+    if (!user) {
+      e.preventDefault();
+      openAuthModal({ postLogin });
+    }
   };
 
   const handleSearchClick = (e: React.MouseEvent) => {
@@ -436,7 +450,8 @@ export const SidebarNavigation: React.FC = () => {
               const isActive = pathname?.startsWith('/my-listings');
               return (
                 <Link
-                  href={user ? '/my-listings' : '/login'}
+                  href={user ? '/my-listings' : '#'}
+                  onClick={(e) => handleRequireAuthNav(e, 'home')}
                   title="Tin của tôi"
                   className={`flex items-center justify-center md:justify-start gap-3.5 px-3 py-2.5 rounded-xl transition-all duration-150 group ${isActive
                       ? 'font-bold text-ink-primary bg-surface-container/60'
@@ -473,7 +488,8 @@ export const SidebarNavigation: React.FC = () => {
 
               return (
                 <Link
-                  href={user ? '/messages' : '/login'}
+                  href={user ? '/messages' : '#'}
+                  onClick={(e) => handleRequireAuthNav(e, 'home')}
                   title="Tin nhắn"
                   className={`flex items-center justify-center md:justify-start gap-3.5 px-3 py-2.5 rounded-xl transition-all duration-150 group ${isActive
                       ? 'font-bold text-ink-primary bg-surface-container/60'
@@ -515,7 +531,8 @@ export const SidebarNavigation: React.FC = () => {
               const isActive = pathname?.startsWith('/favorites');
               return (
                 <Link
-                  href={user ? '/favorites' : '/login'}
+                  href={user ? '/favorites' : '#'}
+                  onClick={(e) => handleRequireAuthNav(e, 'home')}
                   title="Tin đã lưu"
                   className={`flex items-center justify-center md:justify-start gap-3.5 px-3 py-2.5 rounded-xl transition-all duration-150 group ${isActive
                       ? 'font-bold text-ink-primary bg-surface-container/60'
@@ -547,7 +564,7 @@ export const SidebarNavigation: React.FC = () => {
               type="button"
               onClick={() => {
                 if (!user) {
-                  router.push('/login');
+                  openAuthModal({ postLogin: 'home' });
                   return;
                 }
                 setIsNotifOpen((prev) => !prev);
@@ -587,7 +604,8 @@ export const SidebarNavigation: React.FC = () => {
               const isActive = pathname === '/create-listing';
               return (
                 <Link
-                  href={user ? '/create-listing' : '/login'}
+                  href={user ? '/create-listing' : '#'}
+                  onClick={(e) => handleRequireAuthNav(e, 'home')}
                   title="Tạo tin"
                   className={`flex items-center justify-center md:justify-start gap-3.5 px-3 py-2.5 rounded-xl transition-all duration-150 group ${isActive
                       ? 'font-bold text-ink-primary bg-surface-container/60'
@@ -621,7 +639,13 @@ export const SidebarNavigation: React.FC = () => {
               const isActive = pathname === '/profile';
               return (
                 <Link
-                  href={user ? '/profile' : '/login'}
+                  href={user ? '/profile' : '#'}
+                  onClick={(e) =>
+                    handleRequireAuthNav(
+                      e,
+                      pathname?.startsWith('/listings/') ? 'stay' : 'home',
+                    )
+                  }
                   title="Trang cá nhân"
                   className={`flex items-center justify-center md:justify-start gap-3.5 px-3 py-2.5 rounded-xl transition-all duration-150 group ${isActive
                       ? 'font-bold text-ink-primary bg-surface-container/60'
@@ -687,9 +711,13 @@ export const SidebarNavigation: React.FC = () => {
                   type="button"
                   onClick={() => {
                     setIsMoreOpen(false);
-                    router.push('/login');
+                    openAuthModal({
+                      postLogin: pathname?.startsWith('/listings/')
+                        ? 'stay'
+                        : 'home',
+                    });
                   }}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-surface-container/60 text-ink-primary text-sm font-medium transition-colors w-full text-left"
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-surface-container/60 text-ink-primary text-sm font-medium transition-colors w-full text-left cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[20px]">login</span>
                   <span>Đăng nhập / Đăng ký</span>
@@ -811,7 +839,8 @@ export const SidebarNavigation: React.FC = () => {
 
               {/* 3. Đăng tin */}
               <Link
-                href={user ? '/create-listing' : '/login'}
+                href={user ? '/create-listing' : '#'}
+                onClick={(e) => handleRequireAuthNav(e, 'home')}
                 className={`flex flex-col items-center justify-center gap-0.5 py-1 transition-colors ${
                   isCreateActive ? 'text-ink-primary' : 'text-ink-secondary'
                 }`}
@@ -842,7 +871,8 @@ export const SidebarNavigation: React.FC = () => {
 
               {/* 4. Tin nhắn */}
               <Link
-                href={user ? '/messages' : '/login'}
+                href={user ? '/messages' : '#'}
+                onClick={(e) => handleRequireAuthNav(e, 'home')}
                 className={`flex flex-col items-center justify-center gap-0.5 py-1 transition-colors ${
                   isMessagesActive ? 'text-ink-primary' : 'text-ink-secondary'
                 }`}
@@ -880,7 +910,13 @@ export const SidebarNavigation: React.FC = () => {
 
               {/* 5. Profile */}
               <Link
-                href={user ? '/profile' : '/login'}
+                href={user ? '/profile' : '#'}
+                onClick={(e) =>
+                  handleRequireAuthNav(
+                    e,
+                    pathname?.startsWith('/listings/') ? 'stay' : 'home',
+                  )
+                }
                 className={`flex flex-col items-center justify-center gap-0.5 py-1 transition-colors ${
                   isProfileSectionActive ? 'text-ink-primary' : 'text-ink-secondary'
                 }`}

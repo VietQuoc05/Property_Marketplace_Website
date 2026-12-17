@@ -50,7 +50,7 @@ export default function FavoritesPage() {
     async function fetchFavorites() {
       const token = localStorage.getItem('accessToken');
       if (!token) {
-        router.push('/login');
+        router.replace('/?auth=1');
         return;
       }
 
@@ -62,7 +62,7 @@ export default function FavoritesPage() {
 
         if (!userRes.ok) {
           localStorage.removeItem('accessToken');
-          router.push('/login');
+          router.replace('/?auth=1');
           return;
         }
 

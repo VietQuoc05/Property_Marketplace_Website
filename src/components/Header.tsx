@@ -6,6 +6,7 @@ import { NotificationModal } from './NotificationModal';
 
 import { getSocket } from '@/lib/socket';
 import { getSavedFeedUrl } from '@/lib/filter-url';
+import { openAuthModal } from '@/lib/auth-modal';
 
 interface HeaderProps {
   user?: {
@@ -95,9 +96,15 @@ export const Header: React.FC<HeaderProps> = ({ user }) => {
 
           <div className="flex items-center gap-2">
             <button
-              onClick={() => setIsNotifOpen(true)}
+              onClick={() => {
+                if (!user) {
+                  openAuthModal({ postLogin: 'home' });
+                  return;
+                }
+                setIsNotifOpen(true);
+              }}
               aria-label="Thông báo"
-              className="w-10 h-10 rounded-full flex items-center justify-center text-ink-primary hover:bg-surface-container transition-colors relative"
+              className="w-10 h-10 rounded-full flex items-center justify-center text-ink-primary hover:bg-surface-container transition-colors relative cursor-pointer"
             >
               <span className="material-symbols-outlined text-[22px]">notifications</span>
               {unreadCount > 0 && (
@@ -107,7 +114,21 @@ export const Header: React.FC<HeaderProps> = ({ user }) => {
               )}
             </button>
 
-            <Link href={user ? "/profile" : "/login"}>
+            <Link
+              href={user ? '/profile' : '#'}
+              onClick={(e) => {
+                if (!user) {
+                  e.preventDefault();
+                  openAuthModal({
+                    postLogin:
+                      typeof window !== 'undefined' &&
+                      window.location.pathname.startsWith('/listings/')
+                        ? 'stay'
+                        : 'home',
+                  });
+                }
+              }}
+            >
               {user?.avatar ? (
                 <img
                   src={user.avatar}

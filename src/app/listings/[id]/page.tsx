@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { formatVietnamesePrice, formatRelativeTime } from '@/components/ListingCard';
 import { ShareListingModal } from '@/components/ShareListingModal';
 import { ListingDetailSkeleton } from '@/components/ui/Skeleton';
+import { openAuthModal } from '@/lib/auth-modal';
 
 interface ListingDetail {
   id: string;
@@ -188,10 +189,62 @@ export default function ListingDetailPage() {
     }
   }, [listingId, apiUrl, router]);
 
+  // Sync user, favorite, and contact-request state in-place after logging in via AuthModal
+  useEffect(() => {
+    const syncAuthStateOnListing = () => {
+      const token =
+        typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
+      if (!token) {
+        setCurrentUser(null);
+        setIsFavorite(false);
+        setHasRequestedContact(false);
+        return;
+      }
+
+      fetch(`${apiUrl}/auth/me`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data) setCurrentUser(data);
+        })
+        .catch(() => {});
+
+      if (listingId) {
+        fetch(`${apiUrl}/listings/interested/me`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+          .then((res) => (res.ok ? res.json() : []))
+          .then((favList) => {
+            if (Array.isArray(favList)) {
+              setIsFavorite(favList.some((fav: any) => fav.id === listingId));
+            }
+          })
+          .catch(() => {});
+
+        fetch(`${apiUrl}/listings/${listingId}/contact-request/status`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((statusData) => {
+            if (statusData && typeof statusData.requested === 'boolean') {
+              setHasRequestedContact(statusData.requested);
+            }
+          })
+          .catch(() => {});
+      }
+    };
+
+    window.addEventListener('haven:user-updated', syncAuthStateOnListing);
+    return () => {
+      window.removeEventListener('haven:user-updated', syncAuthStateOnListing);
+    };
+  }, [apiUrl, listingId]);
+
   const handleToggleFavorite = async () => {
     const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
     if (!token) {
-      router.push('/login');
+      openAuthModal({ postLogin: 'stay' });
       return;
     }
     if (!listingId) return;
@@ -214,7 +267,7 @@ export default function ListingDetailPage() {
   const handleToggleContactRequest = async () => {
     const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
     if (!token) {
-      router.push('/login');
+      openAuthModal({ postLogin: 'stay' });
       return;
     }
     if (!listingId || requestingContact) return;
@@ -663,7 +716,17 @@ export default function ListingDetailPage() {
               {host && (
                 <div className="pt-4 border-t border-border-subtle flex flex-col gap-3.5">
                   <div
-                    onClick={() => router.push(`/profile/${host.id}`)}
+                    onClick={() => {
+                      const token =
+                        typeof window !== 'undefined'
+                          ? localStorage.getItem('accessToken')
+                          : null;
+                      if (!token) {
+                        openAuthModal({ postLogin: 'stay' });
+                        return;
+                      }
+                      router.push(`/profile/${host.id}`);
+                    }}
                     className="flex items-center gap-3 p-3 rounded-2xl bg-surface-container/50 border border-border-subtle/80 cursor-pointer hover:bg-surface-container transition-all"
                   >
                     {hostAvatar ? (
@@ -749,7 +812,7 @@ export default function ListingDetailPage() {
                             onClick={() => {
                               const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
                               if (!token) {
-                                router.push('/login');
+                                openAuthModal({ postLogin: 'stay' });
                                 return;
                               }
                               if (host?.id) {
@@ -871,7 +934,7 @@ export default function ListingDetailPage() {
                 onClick={() => {
                   const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
                   if (!token) {
-                    router.push('/login');
+                    openAuthModal({ postLogin: 'stay' });
                     return;
                   }
                   if (host?.id) {
@@ -976,7 +1039,7 @@ export default function ListingDetailPage() {
                       ? localStorage.getItem('accessToken')
                       : null;
                   if (!token) {
-                    router.push('/login');
+                    openAuthModal({ postLogin: 'stay' });
                     return;
                   }
                   if (host?.id) {

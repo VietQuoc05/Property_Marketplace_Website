@@ -95,7 +95,7 @@ export default function CreateListingPage() {
   useEffect(() => {
     const token = localStorage.getItem('accessToken');
     if (!token) {
-      router.push('/login');
+      router.replace('/?auth=1');
       return;
     }
 

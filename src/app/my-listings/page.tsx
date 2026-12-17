@@ -53,7 +53,7 @@ export default function MyListingsPage() {
     async function fetchMyListings() {
       const token = localStorage.getItem('accessToken');
       if (!token) {
-        router.push('/login');
+        router.replace('/?auth=1');
         return;
       }
 
@@ -65,7 +65,7 @@ export default function MyListingsPage() {
 
         if (!userRes.ok) {
           localStorage.removeItem('accessToken');
-          router.push('/login');
+          router.replace('/?auth=1');
           return;
         }
 

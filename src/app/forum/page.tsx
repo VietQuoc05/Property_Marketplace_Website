@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { openAuthModal } from '@/lib/auth-modal';
 
 export type NeedType = 'APARTMENT' | 'HOUSE' | 'LAND' | 'OFFICE' | 'ROOM';
 export type NeedSaleType = 'RENT' | 'SALE';
@@ -252,7 +253,7 @@ export default function ForumPage() {
   const handleOpenCreateModal = () => {
     const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
     if (!token) {
-      router.push('/login');
+      openAuthModal({ postLogin: 'home' });
       return;
     }
     setFormError('');
@@ -266,7 +267,7 @@ export default function ForumPage() {
 
     const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
     if (!token) {
-      router.push('/login');
+      openAuthModal({ postLogin: 'home' });
       return;
     }
 
@@ -357,7 +358,7 @@ export default function ForumPage() {
   const handleContactAuthor = (authorId: string, postId?: string) => {
     const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
     if (!token) {
-      router.push('/login');
+      openAuthModal({ postLogin: 'home' });
       return;
     }
 
@@ -593,6 +594,16 @@ export default function ForumPage() {
                     <div className="flex items-center gap-3">
                       <Link
                         href={`/profile/${post.userId}`}
+                        onClick={(e) => {
+                          const token =
+                            typeof window !== 'undefined'
+                              ? localStorage.getItem('accessToken')
+                              : null;
+                          if (!token) {
+                            e.preventDefault();
+                            openAuthModal({ postLogin: 'home' });
+                          }
+                        }}
                         className="group flex-shrink-0"
                         title={authorName}
                       >
@@ -613,6 +624,16 @@ export default function ForumPage() {
                         <div className="flex items-center gap-2">
                           <Link
                             href={`/profile/${post.userId}`}
+                            onClick={(e) => {
+                              const token =
+                                typeof window !== 'undefined'
+                                  ? localStorage.getItem('accessToken')
+                                  : null;
+                              if (!token) {
+                                e.preventDefault();
+                                openAuthModal({ postLogin: 'home' });
+                              }
+                            }}
                             className="font-bold text-sm sm:text-base text-ink-primary hover:underline hover:text-primary transition-colors"
                           >
                             {authorName}
