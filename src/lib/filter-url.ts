@@ -1,5 +1,6 @@
 import {
   CITIES,
+  CITIES_BY_SLUG_LENGTH,
   DISTRICTS,
   findCityByIdOrSlug,
   findDistrictByIdOrSlug,
@@ -296,8 +297,10 @@ async function parseLocationSlug(slug: string, filters: FilterState, apiUrl: str
   if (!slug) return;
 
   // 1. Match City
-  // Sort cities by slug length descending to match 'ho-chi-minh' before 'ha-noi'
-  const city = CITIES.find((c) => slug === c.slug || slug.startsWith(`${c.slug}-`));
+  // Use CITIES_BY_SLUG_LENGTH (sorted descending) to match longer province slugs first
+  const city = CITIES_BY_SLUG_LENGTH.find(
+    (c) => slug === c.slug || slug.startsWith(`${c.slug}-`),
+  );
   if (!city) return;
 
   filters.cityId = city.id;
