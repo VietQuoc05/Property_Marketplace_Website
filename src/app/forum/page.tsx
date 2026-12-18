@@ -4,9 +4,11 @@ import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { openAuthModal } from '@/lib/auth-modal';
+import { getSocket } from '@/lib/socket';
 
 export type NeedType = 'APARTMENT' | 'HOUSE' | 'LAND' | 'OFFICE' | 'ROOM';
 export type NeedSaleType = 'RENT' | 'SALE';
+export type ForumPostStatus = 'PENDING_REVIEW' | 'PUBLISHED' | 'REJECTED';
 
 interface ForumAuthor {
   id: string;
@@ -21,10 +23,17 @@ interface LocationEntity {
   name: string;
 }
 
+interface ForumPostModerationInfo {
+  decision?: string;
+  reasons?: string[];
+  reviewedAt?: string;
+}
+
 interface ForumPost {
   id: string;
   title: string;
   detail: string;
+  status?: ForumPostStatus;
   userId: string;
   user: ForumAuthor;
   needType?: NeedType | null;
@@ -35,6 +44,7 @@ interface ForumPost {
   district?: LocationEntity | null;
   wardId?: string | null;
   ward?: LocationEntity | null;
+  moderation?: ForumPostModerationInfo | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -180,13 +190,33 @@ export default function ForumPage() {
         // ignore error
       }
 
-      // Fetch forum posts
+      // Fetch forum posts (public PUBLISHED posts + current user's PENDING_REVIEW / REJECTED posts if logged in)
       try {
-        const res = await fetch(`${apiUrl}/forum-posts`);
-        if (res.ok) {
-          const data = await res.json();
-          setPosts(Array.isArray(data) ? data : []);
+        const [publicRes, myRes] = await Promise.all([
+          fetch(`${apiUrl}/forum-posts`),
+          token
+            ? fetch(`${apiUrl}/forum-posts/me`, {
+                headers: { Authorization: `Bearer ${token}` },
+              }).catch(() => null)
+            : Promise.resolve(null),
+        ]);
+
+        const publicPosts: ForumPost[] =
+          publicRes.ok ? await publicRes.json().then((d) => (Array.isArray(d) ? d : [])) : [];
+        const myPosts: ForumPost[] =
+          myRes && myRes.ok ? await myRes.json().then((d) => (Array.isArray(d) ? d : [])) : [];
+
+        const mergedMap = new Map<string, ForumPost>();
+        for (const p of [...myPosts, ...publicPosts]) {
+          if (p?.id && !mergedMap.has(p.id)) {
+            mergedMap.set(p.id, p);
+          }
         }
+
+        const mergedList = Array.from(mergedMap.values()).sort(
+          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+        );
+        setPosts(mergedList);
       } catch (err) {
         console.error('Failed to fetch forum posts:', err);
       } finally {
@@ -196,6 +226,64 @@ export default function ForumPage() {
 
     initData();
   }, [apiUrl]);
+
+  // Realtime Socket.IO updates for forum post AI moderation & live approvals
+  useEffect(() => {
+    const socket = getSocket();
+    if (!socket) return;
+
+    const handleForumPostCreated = (approvedPost: ForumPost) => {
+      if (!approvedPost?.id) return;
+      setPosts((prev) => {
+        const exists = prev.some((p) => p.id === approvedPost.id);
+        if (exists) {
+          return prev.map((p) =>
+            p.id === approvedPost.id ? { ...p, ...approvedPost, status: 'PUBLISHED' } : p,
+          );
+        }
+        return [approvedPost, ...prev];
+      });
+    };
+
+    const handleForumPostModerated = (data: {
+      forumPostId: string;
+      status: ForumPostStatus;
+      decision: string;
+      reasons: string[];
+    }) => {
+      if (!data?.forumPostId) return;
+      setPosts((prev) =>
+        prev.map((p) =>
+          p.id === data.forumPostId
+            ? {
+                ...p,
+                status: data.status,
+                moderation: {
+                  ...p.moderation,
+                  decision: data.decision,
+                  reasons: data.reasons,
+                },
+              }
+            : p,
+        ),
+      );
+    };
+
+    const handleForumPostDeleted = (data: { forumPostId: string }) => {
+      if (!data?.forumPostId) return;
+      setPosts((prev) => prev.filter((p) => p.id !== data.forumPostId));
+    };
+
+    socket.on('forum_post:created', handleForumPostCreated);
+    socket.on('forum_post:moderated', handleForumPostModerated);
+    socket.on('forum_post:deleted', handleForumPostDeleted);
+
+    return () => {
+      socket.off('forum_post:created', handleForumPostCreated);
+      socket.off('forum_post:moderated', handleForumPostModerated);
+      socket.off('forum_post:deleted', handleForumPostDeleted);
+    };
+  }, []);
 
   // When city changes in modal -> fetch districts
   useEffect(() => {
@@ -312,7 +400,9 @@ export default function ForumPage() {
       }
 
       const newPost: ForumPost = await res.json();
-      setPosts((prev) => [newPost, ...prev]);
+      setPosts((prev) =>
+        prev.some((p) => p.id === newPost.id) ? prev : [newPost, ...prev],
+      );
       setTitleInput('');
       setDetailInput('');
       setNeedSaleTypeInput('RENT');
@@ -620,8 +710,8 @@ export default function ForumPage() {
                         )}
                       </Link>
 
-                      <div>
-                        <div className="flex items-center gap-2">
+                       <div>
+                        <div className="flex items-center gap-2 flex-wrap">
                           <Link
                             href={`/profile/${post.userId}`}
                             onClick={(e) => {
@@ -641,6 +731,16 @@ export default function ForumPage() {
                           {isOwner && (
                             <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-semibold">
                               Tin của bạn
+                            </span>
+                          )}
+                          {isOwner && post.status === 'PENDING_REVIEW' && (
+                            <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 border border-amber-500/30 text-[11px] font-semibold">
+                              Đang kiểm duyệt ⏳
+                            </span>
+                          )}
+                          {isOwner && post.status === 'REJECTED' && (
+                            <span className="px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-600 border border-rose-500/30 text-[11px] font-semibold">
+                              Bị từ chối ⚠️
                             </span>
                           )}
                         </div>
@@ -744,6 +844,42 @@ export default function ForumPage() {
                       {post.detail}
                     </p>
                   </div>
+
+                  {/* AI Moderation Status Banner for Author */}
+                  {isOwner && post.status === 'PENDING_REVIEW' && (
+                    <div className="mt-3.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-800 flex items-center gap-2">
+                      <span className="material-symbols-outlined text-[17px] animate-spin shrink-0">
+                        progress_activity
+                      </span>
+                      <span>
+                        Bài đăng đang chờ hàng đợi AI kiểm duyệt nội dung và sẽ tự động hiển thị công khai ngay khi hoàn tất...
+                      </span>
+                    </div>
+                  )}
+
+                  {isOwner &&
+                    post.status === 'REJECTED' && (
+                      <div className="mt-3.5 p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs">
+                        <div className="font-semibold text-rose-600 flex items-center gap-1.5">
+                          <span className="material-symbols-outlined text-[16px] shrink-0">
+                            gpp_bad
+                          </span>
+                          <span>Lý do từ chối kiểm duyệt (AI):</span>
+                        </div>
+                        {post.moderation?.reasons &&
+                        post.moderation.reasons.length > 0 ? (
+                          <ul className="list-disc list-inside mt-1.5 text-ink-secondary space-y-0.5">
+                            {post.moderation.reasons.map((r, i) => (
+                              <li key={i}>{r}</li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="mt-1 text-ink-secondary">
+                            Nội dung không phù hợp với tiêu chuẩn cộng đồng Homers.
+                          </p>
+                        )}
+                      </div>
+                    )}
                 </article>
               );
             })}

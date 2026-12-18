@@ -12,7 +12,9 @@ export interface NotificationItem {
     | 'LISTING_INTEREST'
     | 'LISTING_CONTACT_REQUEST'
     | 'LISTING_APPROVED'
-    | 'LISTING_REJECTED';
+    | 'LISTING_REJECTED'
+    | 'FORUM_POST_APPROVED'
+    | 'FORUM_POST_REJECTED';
   title: string;
   content: string;
   data?: {
@@ -25,6 +27,7 @@ export interface NotificationItem {
     listingId?: string;
     listingTitle?: string;
     listingImage?: string | null;
+    forumPostId?: string;
     contactRequestId?: string;
     requesterId?: string;
     requesterName?: string;
@@ -336,8 +339,12 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
   const renderNotificationCard = (notif: NotificationItem) => {
     const isContract = notif.type === 'CONTRACT_INVITATION';
     const isContactRequest = notif.type === 'LISTING_CONTACT_REQUEST';
-    const isListingApproved = notif.type === 'LISTING_APPROVED';
-    const isListingRejected = notif.type === 'LISTING_REJECTED';
+    const isForumApproved = notif.type === 'FORUM_POST_APPROVED';
+    const isForumRejected = notif.type === 'FORUM_POST_REJECTED';
+    const isListingApproved =
+      notif.type === 'LISTING_APPROVED' || isForumApproved;
+    const isListingRejected =
+      notif.type === 'LISTING_REJECTED' || isForumRejected;
     const isModeration = isListingApproved || isListingRejected;
 
     const invitationId = notif.data?.invitationId;
@@ -368,7 +375,10 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
         key={notif.id}
         onClick={() => {
           if (!notif.isRead) handleMarkAsRead(notif.id);
-          if (isListingRejected) {
+          if (isForumApproved || isForumRejected) {
+            router.push('/forum');
+            onClose();
+          } else if (isListingRejected) {
             router.push('/my-listings');
             onClose();
           } else if (listingId) {
