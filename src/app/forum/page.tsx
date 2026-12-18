@@ -126,6 +126,37 @@ function formatLocationString(post: ForumPost): string | null {
   return parts.length > 0 ? parts.join(', ') : null;
 }
 
+function isSystemAiModerationError(reasons?: string[]): boolean {
+  if (!Array.isArray(reasons) || reasons.length === 0) return false;
+  return reasons.some((r) => {
+    const lower = String(r || '').toLowerCase();
+    return (
+      lower.includes('lỗi hệ thống') ||
+      lower.includes('quá tải') ||
+      lower.includes('sự cố tạm thời') ||
+      lower.includes('gửi duyệt lại') ||
+      lower.includes('503') ||
+      lower.includes('429') ||
+      lower.includes('unavailable') ||
+      lower.includes('high demand') ||
+      lower.includes('không thể phân tích phản hồi')
+    );
+  });
+}
+
+function formatModerationReason(reason: string): string {
+  const lower = String(reason || '').toLowerCase();
+  if (
+    lower.includes('503') ||
+    lower.includes('high demand') ||
+    lower.includes('unavailable') ||
+    (lower.includes('lỗi hệ thống') && lower.includes('{'))
+  ) {
+    return 'Hệ thống AI kiểm duyệt bị quá tải tạm thời. Vui lòng bấm "Gửi duyệt lại" để hệ thống duyệt lại bài đăng.';
+  }
+  return reason;
+}
+
 export default function ForumPage() {
   const router = useRouter();
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
@@ -156,8 +187,45 @@ export default function ForumPage() {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [formError, setFormError] = useState<string>('');
 
-  // Delete State
+  // Delete & Retry State
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [retryingId, setRetryingId] = useState<string | null>(null);
+
+  const handleRetryForumModeration = async (postId: string) => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
+    if (!token || retryingId === postId) return;
+
+    setRetryingId(postId);
+    try {
+      const res = await fetch(`${apiUrl}/moderation/forum/${postId}/retry`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        setPosts((prev) =>
+          prev.map((p) =>
+            p.id === postId
+              ? {
+                ...p,
+                status: 'PENDING_REVIEW',
+                moderation: {
+                  ...p.moderation,
+                  decision: 'PENDING',
+                  reasons: [],
+                },
+              }
+              : p,
+          ),
+        );
+      } else {
+        alert('Không thể gửi yêu cầu duyệt lại lúc này. Vui lòng thử lại sau.');
+      }
+    } catch {
+      alert('Lỗi kết nối máy chủ khi gửi yêu cầu duyệt lại.');
+    } finally {
+      setRetryingId(null);
+    }
+  };
 
   // 1. Fetch User & Forum Posts & Cities
   useEffect(() => {
@@ -196,8 +264,8 @@ export default function ForumPage() {
           fetch(`${apiUrl}/forum-posts`),
           token
             ? fetch(`${apiUrl}/forum-posts/me`, {
-                headers: { Authorization: `Bearer ${token}` },
-              }).catch(() => null)
+              headers: { Authorization: `Bearer ${token}` },
+            }).catch(() => null)
             : Promise.resolve(null),
         ]);
 
@@ -256,14 +324,14 @@ export default function ForumPage() {
         prev.map((p) =>
           p.id === data.forumPostId
             ? {
-                ...p,
-                status: data.status,
-                moderation: {
-                  ...p.moderation,
-                  decision: data.decision,
-                  reasons: data.reasons,
-                },
-              }
+              ...p,
+              status: data.status,
+              moderation: {
+                ...p.moderation,
+                decision: data.decision,
+                reasons: data.reasons,
+              },
+            }
             : p,
         ),
       );
@@ -599,119 +667,89 @@ export default function ForumPage() {
           {/* Right Column: Post Feed */}
           <div className="flex-1 min-w-0 w-full">
             {/* Post Feed */}
-        {loading ? (
-          <div className="flex flex-col gap-4">
-            {[1, 2, 3].map((i) => (
-              <div
-                key={i}
-                className="bg-surface-card border border-border-subtle rounded-2xl p-6 animate-pulse flex flex-col gap-4"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-full bg-surface-container" />
-                  <div className="flex flex-col gap-1.5 flex-1">
-                    <div className="h-4 bg-surface-container rounded w-1/4" />
-                    <div className="h-3 bg-surface-container rounded w-1/6" />
-                  </div>
-                </div>
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <div className="h-6 w-20 bg-surface-container rounded-full" />
-                    <div className="h-6 w-24 bg-surface-container rounded-full" />
-                  </div>
-                  <div className="h-8 w-24 bg-surface-container rounded-xl" />
-                </div>
-                <div className="h-5 bg-surface-container rounded w-3/4" />
-                <div className="h-4 bg-surface-container rounded w-full" />
-                <div className="h-4 bg-surface-container rounded w-5/6" />
-              </div>
-            ))}
-          </div>
-        ) : filteredPosts.length === 0 ? (
-          <div className="bg-surface-card rounded-2xl border border-border-subtle p-10 text-center flex flex-col items-center max-w-md mx-auto my-8 shadow-sm">
-            <div className="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center text-ink-tertiary mb-4">
-              <span className="material-symbols-outlined text-[32px]">forum</span>
-            </div>
-            <h3 className="text-lg font-bold text-ink-primary mb-1">
-              {selectedCityFilter || selectedNeedTypeFilter || selectedNeedSaleTypeFilter
-                ? 'Không tìm thấy bài đăng phù hợp'
-                : 'Chưa có tin tìm kiếm nào'}
-            </h3>
-            <p className="text-ink-secondary text-sm mb-6 text-center">
-              {selectedCityFilter || selectedNeedTypeFilter || selectedNeedSaleTypeFilter
-                ? 'Thử thay đổi bộ lọc hình thức, loại nhà đất hoặc khu vực.'
-                : 'Bạn đang cần tìm phòng trọ, căn hộ hoặc nhà nguyên căn? Đăng bài ngay để các sale bất động sản tư vấn giúp bạn!'}
-            </p>
-            {selectedCityFilter || selectedNeedTypeFilter || selectedNeedSaleTypeFilter ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedCityFilter('');
-                  setSelectedNeedTypeFilter('');
-                  setSelectedNeedSaleTypeFilter('');
-                }}
-                className="px-4 py-2 rounded-xl bg-surface-container text-ink-primary text-sm font-medium hover:bg-surface-container-high transition-colors cursor-pointer"
-              >
-                Xóa tất cả bộ lọc
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleOpenCreateModal}
-                className="px-5 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-semibold hover:bg-primary/90 shadow-sm transition-all cursor-pointer"
-              >
-                Đăng tin đầu tiên ngay
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="flex flex-col gap-4">
-            {filteredPosts.map((post) => {
-              const isOwner = currentUser?.id === post.userId;
-              const avatarSrc = getAvatarUrl(post.user?.avatarUrl);
-              const authorName = post.user?.fullName || 'Người dùng Homers';
-              const locationStr = formatLocationString(post);
-              const needTypeLabel = getNeedTypeLabel(post.needType);
-              const needSaleTypeLabel = getNeedSaleTypeLabel(post.needSaleType);
-              const isRent = post.needSaleType === 'RENT';
-
-              return (
-                <article
-                  key={post.id}
-                  className="bg-surface-card rounded-2xl border border-border-subtle p-5 sm:p-6 shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:border-ink-secondary/20 hover:shadow-md transition-all duration-200"
-                >
-                  {/* Top: Author header */}
-                  <div className="flex items-start justify-between gap-3 mb-3">
+            {loading ? (
+              <div className="flex flex-col gap-4">
+                {[1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="bg-surface-card border border-border-subtle rounded-2xl p-6 animate-pulse flex flex-col gap-4"
+                  >
                     <div className="flex items-center gap-3">
-                      <Link
-                        href={`/profile/${post.userId}`}
-                        onClick={(e) => {
-                          const token =
-                            typeof window !== 'undefined'
-                              ? localStorage.getItem('accessToken')
-                              : null;
-                          if (!token) {
-                            e.preventDefault();
-                            openAuthModal({ postLogin: 'home' });
-                          }
-                        }}
-                        className="group flex-shrink-0"
-                        title={authorName}
-                      >
-                        {avatarSrc ? (
-                          <img
-                            src={avatarSrc}
-                            alt={authorName}
-                            className="w-11 h-11 rounded-full object-cover ring-1 ring-border-subtle group-hover:ring-primary transition-all"
-                          />
-                        ) : (
-                          <div className="w-11 h-11 rounded-full bg-primary/10 text-primary font-bold flex items-center justify-center text-sm ring-1 ring-border-subtle group-hover:bg-primary group-hover:text-on-primary transition-all">
-                            {authorName.charAt(0).toUpperCase()}
-                          </div>
-                        )}
-                      </Link>
+                      <div className="w-11 h-11 rounded-full bg-surface-container" />
+                      <div className="flex flex-col gap-1.5 flex-1">
+                        <div className="h-4 bg-surface-container rounded w-1/4" />
+                        <div className="h-3 bg-surface-container rounded w-1/6" />
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        <div className="h-6 w-20 bg-surface-container rounded-full" />
+                        <div className="h-6 w-24 bg-surface-container rounded-full" />
+                      </div>
+                      <div className="h-8 w-24 bg-surface-container rounded-xl" />
+                    </div>
+                    <div className="h-5 bg-surface-container rounded w-3/4" />
+                    <div className="h-4 bg-surface-container rounded w-full" />
+                    <div className="h-4 bg-surface-container rounded w-5/6" />
+                  </div>
+                ))}
+              </div>
+            ) : filteredPosts.length === 0 ? (
+              <div className="bg-surface-card rounded-2xl border border-border-subtle p-10 text-center flex flex-col items-center max-w-md mx-auto my-8 shadow-sm">
+                <div className="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center text-ink-tertiary mb-4">
+                  <span className="material-symbols-outlined text-[32px]">forum</span>
+                </div>
+                <h3 className="text-lg font-bold text-ink-primary mb-1">
+                  {selectedCityFilter || selectedNeedTypeFilter || selectedNeedSaleTypeFilter
+                    ? 'Không tìm thấy bài đăng phù hợp'
+                    : 'Chưa có tin tìm kiếm nào'}
+                </h3>
+                <p className="text-ink-secondary text-sm mb-6 text-center">
+                  {selectedCityFilter || selectedNeedTypeFilter || selectedNeedSaleTypeFilter
+                    ? 'Thử thay đổi bộ lọc hình thức, loại nhà đất hoặc khu vực.'
+                    : 'Bạn đang cần tìm phòng trọ, căn hộ hoặc nhà nguyên căn? Đăng bài ngay để các sale bất động sản tư vấn giúp bạn!'}
+                </p>
+                {selectedCityFilter || selectedNeedTypeFilter || selectedNeedSaleTypeFilter ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedCityFilter('');
+                      setSelectedNeedTypeFilter('');
+                      setSelectedNeedSaleTypeFilter('');
+                    }}
+                    className="px-4 py-2 rounded-xl bg-surface-container text-ink-primary text-sm font-medium hover:bg-surface-container-high transition-colors cursor-pointer"
+                  >
+                    Xóa tất cả bộ lọc
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleOpenCreateModal}
+                    className="px-5 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-semibold hover:bg-primary/90 shadow-sm transition-all cursor-pointer"
+                  >
+                    Đăng tin đầu tiên ngay
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="flex flex-col gap-4">
+                {filteredPosts.map((post) => {
+                  const isOwner = currentUser?.id === post.userId;
+                  const avatarSrc = getAvatarUrl(post.user?.avatarUrl);
+                  const authorName = post.user?.fullName || 'Người dùng Homers';
+                  const locationStr = formatLocationString(post);
+                  const needTypeLabel = getNeedTypeLabel(post.needType);
+                  const needSaleTypeLabel = getNeedSaleTypeLabel(post.needSaleType);
+                  const isRent = post.needSaleType === 'RENT';
 
-                       <div>
-                        <div className="flex items-center gap-2 flex-wrap">
+                  return (
+                    <article
+                      key={post.id}
+                      className="bg-surface-card rounded-2xl border border-border-subtle p-5 sm:p-6 shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:border-ink-secondary/20 hover:shadow-md transition-all duration-200"
+                    >
+                      {/* Top: Author header */}
+                      <div className="flex items-start justify-between gap-3 mb-3">
+                        <div className="flex items-center gap-3">
                           <Link
                             href={`/profile/${post.userId}`}
                             onClick={(e) => {
@@ -724,168 +762,229 @@ export default function ForumPage() {
                                 openAuthModal({ postLogin: 'home' });
                               }
                             }}
-                            className="font-bold text-sm sm:text-base text-ink-primary hover:underline hover:text-primary transition-colors"
+                            className="group flex-shrink-0"
+                            title={authorName}
                           >
-                            {authorName}
+                            {avatarSrc ? (
+                              <img
+                                src={avatarSrc}
+                                alt={authorName}
+                                className="w-11 h-11 rounded-full object-cover ring-1 ring-border-subtle group-hover:ring-primary transition-all"
+                              />
+                            ) : (
+                              <div className="w-11 h-11 rounded-full bg-primary/10 text-primary font-bold flex items-center justify-center text-sm ring-1 ring-border-subtle group-hover:bg-primary group-hover:text-on-primary transition-all">
+                                {authorName.charAt(0).toUpperCase()}
+                              </div>
+                            )}
                           </Link>
-                          {isOwner && (
-                            <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-semibold">
-                              Tin của bạn
+
+                          <div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <Link
+                                href={`/profile/${post.userId}`}
+                                onClick={(e) => {
+                                  const token =
+                                    typeof window !== 'undefined'
+                                      ? localStorage.getItem('accessToken')
+                                      : null;
+                                  if (!token) {
+                                    e.preventDefault();
+                                    openAuthModal({ postLogin: 'home' });
+                                  }
+                                }}
+                                className="font-bold text-sm sm:text-base text-ink-primary hover:underline hover:text-primary transition-colors"
+                              >
+                                {authorName}
+                              </Link>
+                              {isOwner && (
+                                <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-semibold">
+                                  Tin của bạn
+                                </span>
+                              )}
+                              {isOwner && post.status === 'PENDING_REVIEW' && (
+                                <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 border border-amber-500/30 text-[11px] font-semibold">
+                                  Đang kiểm duyệt ⏳
+                                </span>
+                              )}
+                              {isOwner && post.status === 'REJECTED' && (
+                                <span className="px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-600 border border-rose-500/30 text-[11px] font-semibold">
+                                  {isSystemAiModerationError(post.moderation?.reasons)
+                                    ? 'AI quá tải tạm thời ⚠️'
+                                    : 'Bị từ chối ⚠️'}
+                                </span>
+                              )}
+                            </div>
+                            <span className="text-xs text-ink-tertiary">
+                              {formatRelativeTime(post.createdAt)}
                             </span>
-                          )}
-                          {isOwner && post.status === 'PENDING_REVIEW' && (
-                            <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 border border-amber-500/30 text-[11px] font-semibold">
-                              Đang kiểm duyệt ⏳
-                            </span>
-                          )}
-                          {isOwner && post.status === 'REJECTED' && (
-                            <span className="px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-600 border border-rose-500/30 text-[11px] font-semibold">
-                              Bị từ chối ⚠️
-                            </span>
-                          )}
+                          </div>
                         </div>
-                        <span className="text-xs text-ink-tertiary">
-                          {formatRelativeTime(post.createdAt)}
-                        </span>
-                      </div>
-                    </div>
 
-                    {/* Owner delete button */}
-                    {isOwner && (
-                      <button
-                        type="button"
-                        onClick={() => handleDeletePost(post.id)}
-                        disabled={deletingId === post.id}
-                        title="Xóa bài đăng"
-                        className="text-ink-tertiary hover:text-error p-1.5 rounded-lg hover:bg-error-container/20 transition-colors disabled:opacity-50 cursor-pointer"
-                      >
-                        <span className="material-symbols-outlined text-[20px]">
-                          {deletingId === post.id ? 'hourglass_empty' : 'delete'}
-                        </span>
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Badges & Nhắn tin action: NeedSaleType, NeedType, Location & Contact Button */}
-                  <div className="flex flex-wrap items-center justify-between gap-2.5 mb-3.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {/* NeedSaleType Badge */}
-                      {needSaleTypeLabel && (
-                        <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold ${isRent
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'
-                            : 'bg-blue-50 text-blue-700 border border-blue-200/80'
-                            }`}
-                        >
-                          <span className="material-symbols-outlined text-[13px]">
-                            {isRent ? 'key' : 'shopping_bag'}
-                          </span>
-                          <span>{needSaleTypeLabel}</span>
-                        </span>
-                      )}
-
-                      {/* NeedType Badge */}
-                      {needTypeLabel && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-container text-ink-primary border border-border-subtle text-xs font-semibold">
-                          <span className="material-symbols-outlined text-[14px] text-ink-secondary">
-                            {post.needType === 'LAND'
-                              ? 'landscape'
-                              : post.needType === 'HOUSE'
-                                ? 'home'
-                                : post.needType === 'OFFICE'
-                                  ? 'domain'
-                                  : post.needType === 'ROOM'
-                                    ? 'hotel'
-                                    : 'apartment'}
-                          </span>
-                          <span>{needTypeLabel}</span>
-                        </span>
-                      )}
-
-                      {/* Location Badge */}
-                      {locationStr && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-accent-warm/10 text-accent-warm border border-accent-warm/25 text-xs font-semibold">
-                          <span className="material-symbols-outlined text-[14px]">location_on</span>
-                          <span>{locationStr}</span>
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Action: Nhắn tin button on same row with badges */}
-                    {!isOwner && (
-                      <button
-                        type="button"
-                        onClick={() => handleContactAuthor(post.userId, post.id)}
-                        className="px-3.5 py-1.5 rounded-xl bg-primary text-on-primary font-semibold text-xs sm:text-sm shadow-sm hover:bg-primary/90 active:scale-98 transition-all flex items-center gap-1.5 cursor-pointer group flex-shrink-0"
-                      >
-                        <svg
-                          className="w-3.5 h-3.5 transition-transform group-hover:scale-110"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2.2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <line x1="22" y1="2" x2="11" y2="13" />
-                          <polygon points="22 2 15 22 11 13 2 9 22 2" fill="none" />
-                        </svg>
-                        <span>Liên hệ</span>
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Middle: Title & Detail */}
-                  <div>
-                    <h2 className="text-base sm:text-lg font-bold text-ink-primary mb-2 leading-snug">
-                      {post.title}
-                    </h2>
-                    <p className="text-ink-secondary text-sm sm:text-[15px] leading-relaxed whitespace-pre-wrap break-words">
-                      {post.detail}
-                    </p>
-                  </div>
-
-                  {/* AI Moderation Status Banner for Author */}
-                  {isOwner && post.status === 'PENDING_REVIEW' && (
-                    <div className="mt-3.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-800 flex items-center gap-2">
-                      <span className="material-symbols-outlined text-[17px] animate-spin shrink-0">
-                        progress_activity
-                      </span>
-                      <span>
-                        Bài đăng đang chờ hàng đợi AI kiểm duyệt nội dung và sẽ tự động hiển thị công khai ngay khi hoàn tất...
-                      </span>
-                    </div>
-                  )}
-
-                  {isOwner &&
-                    post.status === 'REJECTED' && (
-                      <div className="mt-3.5 p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs">
-                        <div className="font-semibold text-rose-600 flex items-center gap-1.5">
-                          <span className="material-symbols-outlined text-[16px] shrink-0">
-                            gpp_bad
-                          </span>
-                          <span>Lý do từ chối kiểm duyệt (AI):</span>
-                        </div>
-                        {post.moderation?.reasons &&
-                        post.moderation.reasons.length > 0 ? (
-                          <ul className="list-disc list-inside mt-1.5 text-ink-secondary space-y-0.5">
-                            {post.moderation.reasons.map((r, i) => (
-                              <li key={i}>{r}</li>
-                            ))}
-                          </ul>
-                        ) : (
-                          <p className="mt-1 text-ink-secondary">
-                            Nội dung không phù hợp với tiêu chuẩn cộng đồng Homers.
-                          </p>
+                        {/* Owner delete button */}
+                        {isOwner && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeletePost(post.id)}
+                            disabled={deletingId === post.id}
+                            title="Xóa bài đăng"
+                            className="text-ink-tertiary hover:text-error p-1.5 rounded-lg hover:bg-error-container/20 transition-colors disabled:opacity-50 cursor-pointer"
+                          >
+                            <span className="material-symbols-outlined text-[20px]">
+                              {deletingId === post.id ? 'hourglass_empty' : 'delete'}
+                            </span>
+                          </button>
                         )}
                       </div>
-                    )}
-                </article>
-              );
-            })}
-          </div>
-        )}
-      
+
+                      {/* Badges & Nhắn tin action: NeedSaleType, NeedType, Location & Contact Button */}
+                      <div className="flex flex-wrap items-center justify-between gap-2.5 mb-3.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {/* NeedSaleType Badge */}
+                          {needSaleTypeLabel && (
+                            <span
+                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold ${isRent
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'
+                                : 'bg-blue-50 text-blue-700 border border-blue-200/80'
+                                }`}
+                            >
+                              <span className="material-symbols-outlined text-[13px]">
+                                {isRent ? 'key' : 'shopping_bag'}
+                              </span>
+                              <span>{needSaleTypeLabel}</span>
+                            </span>
+                          )}
+
+                          {/* NeedType Badge */}
+                          {needTypeLabel && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-container text-ink-primary border border-border-subtle text-xs font-semibold">
+                              <span className="material-symbols-outlined text-[14px] text-ink-secondary">
+                                {post.needType === 'LAND'
+                                  ? 'landscape'
+                                  : post.needType === 'HOUSE'
+                                    ? 'home'
+                                    : post.needType === 'OFFICE'
+                                      ? 'domain'
+                                      : post.needType === 'ROOM'
+                                        ? 'hotel'
+                                        : 'apartment'}
+                              </span>
+                              <span>{needTypeLabel}</span>
+                            </span>
+                          )}
+
+                          {/* Location Badge */}
+                          {locationStr && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-accent-warm/10 text-accent-warm border border-accent-warm/25 text-xs font-semibold">
+                              <span className="material-symbols-outlined text-[14px]">location_on</span>
+                              <span>{locationStr}</span>
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Action: Nhắn tin button on same row with badges */}
+                        {!isOwner && (
+                          <button
+                            type="button"
+                            onClick={() => handleContactAuthor(post.userId, post.id)}
+                            className="px-3.5 py-1.5 rounded-xl bg-primary text-on-primary font-semibold text-xs sm:text-sm shadow-sm hover:bg-primary/90 active:scale-98 transition-all flex items-center gap-1.5 cursor-pointer group flex-shrink-0"
+                          >
+                            <svg
+                              className="w-3.5 h-3.5 transition-transform group-hover:scale-110"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <line x1="22" y1="2" x2="11" y2="13" />
+                              <polygon points="22 2 15 22 11 13 2 9 22 2" fill="none" />
+                            </svg>
+                            <span>Liên hệ</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Middle: Title & Detail */}
+                      <div>
+                        <h2 className="text-base sm:text-lg font-bold text-ink-primary mb-2 leading-snug">
+                          {post.title}
+                        </h2>
+                        <p className="text-ink-secondary text-sm sm:text-[15px] leading-relaxed whitespace-pre-wrap break-words">
+                          {post.detail}
+                        </p>
+                      </div>
+
+                      {/* AI Moderation Status Banner for Author */}
+                      {isOwner && post.status === 'PENDING_REVIEW' && (
+                        <div className="mt-3.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-800 flex items-center gap-2">
+                          <span
+                            className="material-symbols-outlined text-[17px] animate-spin select-none shrink-0"
+                            aria-hidden="true"
+                          >
+                            progress_activity
+                          </span>
+                          <span>
+                            Bài đăng đang chờ hàng đợi AI kiểm duyệt nội dung và sẽ tự động hiển thị công khai ngay khi hoàn tất...
+                          </span>
+                        </div>
+                      )}
+
+                      {isOwner &&
+                        post.status === 'REJECTED' && (
+                          <div className="mt-3.5 p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs">
+                            <div className="font-semibold text-rose-600 flex items-center gap-1.5">
+                              <span
+                                className="material-symbols-outlined text-[16px] select-none shrink-0"
+                                aria-hidden="true"
+                              >
+                                gpp_bad
+                              </span>
+                              <span>
+                                {isSystemAiModerationError(post.moderation?.reasons)
+                                  ? 'Tạm hoãn kiểm duyệt (AI quá tải):'
+                                  : 'Lý do từ chối kiểm duyệt (AI):'}
+                              </span>
+                            </div>
+                            {post.moderation?.reasons &&
+                              post.moderation.reasons.length > 0 ? (
+                              <ul className="list-disc list-inside mt-1.5 text-ink-secondary space-y-0.5 break-words">
+                                {post.moderation.reasons.map((r, i) => (
+                                  <li key={i}>{formatModerationReason(r)}</li>
+                                ))}
+                              </ul>
+                            ) : (
+                              <p className="mt-1 text-ink-secondary">
+                                Nội dung không phù hợp với tiêu chuẩn cộng đồng Homers.
+                              </p>
+                            )}
+                            {isSystemAiModerationError(post.moderation?.reasons) && (
+                              <button
+                                type="button"
+                                onClick={() => handleRetryForumModeration(post.id)}
+                                disabled={retryingId === post.id}
+                                className="mt-2.5 px-3.5 py-1.5 rounded-lg bg-primary text-on-primary font-semibold text-xs hover:opacity-90 disabled:opacity-60 transition-all inline-flex items-center gap-1.5 cursor-pointer"
+                              >
+                                <span
+                                  className={`material-symbols-outlined text-[15px] select-none shrink-0 ${retryingId === post.id ? 'animate-spin' : ''
+                                    }`}
+                                  aria-hidden="true"
+                                >
+                                  {retryingId === post.id ? 'progress_activity' : 'refresh'}
+                                </span>
+                                <span>
+                                  {retryingId === post.id ? 'Đang gửi duyệt lại...' : 'Gửi duyệt lại ngay'}
+                                </span>
+                              </button>
+                            )}
+                          </div>
+                        )}
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+
           </div>
         </div>
       </main>
