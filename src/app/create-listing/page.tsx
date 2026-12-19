@@ -90,6 +90,15 @@ export default function CreateListingPage() {
   // Form submission state
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [creationStatus, setCreationStatus] = useState<{
+    canCreate: boolean;
+    isBanned: boolean;
+    bannedUntil: string | null;
+    remainingMs: number;
+    recentViolationCount: number;
+    maxViolations: number;
+    message: string | null;
+  } | null>(null);
 
   const router = useRouter();
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
@@ -102,22 +111,33 @@ export default function CreateListingPage() {
       return;
     }
 
-    async function fetchCities() {
+    async function fetchInitialData() {
       try {
-        const res = await fetch(`${apiUrl}/locations/cities`);
-        if (res.ok) {
-          const data = await res.json();
+        const [cityRes, statusRes] = await Promise.all([
+          fetch(`${apiUrl}/locations/cities`),
+          fetch(`${apiUrl}/listings/creation-status`, {
+            headers: { Authorization: `Bearer ${token}` },
+          }).catch(() => null),
+        ]);
+
+        if (cityRes.ok) {
+          const data = await cityRes.json();
           const cityList = Array.isArray(data) ? data : data.data || [];
           setCities(cityList);
           if (cityList.length > 0) {
             setSelectedCityId(cityList[0].id);
           }
         }
+
+        if (statusRes && statusRes.ok) {
+          const statusData = await statusRes.json();
+          setCreationStatus(statusData);
+        }
       } catch (err) {
         // Fallback
       }
     }
-    fetchCities();
+    fetchInitialData();
   }, [router, apiUrl]);
 
   // Fetch Districts when City changes
@@ -409,6 +429,14 @@ export default function CreateListingPage() {
     e.preventDefault();
     setErrorMessage('');
 
+    if (creationStatus?.isBanned) {
+      setErrorMessage(
+        creationStatus.message ||
+          'Tính năng đăng tin của bạn đang tạm khóa trong 72 giờ do vi phạm kiểm duyệt.'
+      );
+      return;
+    }
+
     if (!selectedCityId) {
       setErrorMessage('Vui lòng chọn Tỉnh/Thành phố.');
       return;
@@ -568,6 +596,31 @@ export default function CreateListingPage() {
             </div>
           )}
         </div>
+
+        {/* Listing Ban / Violation Warning Banner */}
+        {creationStatus?.isBanned ? (
+          <div className="mb-3.5 p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-700 flex items-start gap-3 shadow-xs">
+            <span className="material-symbols-outlined !text-[22px] shrink-0 mt-0.5 select-none" aria-hidden="true">
+              lock_clock
+            </span>
+            <div className="text-xs sm:text-sm leading-relaxed">
+              <p className="font-bold">Tính năng đăng tin đang tạm thời bị khóa</p>
+              <p className="mt-0.5 text-ink-primary">
+                {creationStatus.message ||
+                  'Tài khoản của bạn đã có từ 3 tin vi phạm kiểm duyệt trong 72 giờ và bị khóa đăng tin trong 72 giờ.'}
+              </p>
+            </div>
+          </div>
+        ) : creationStatus && creationStatus.recentViolationCount > 0 ? (
+          <div className="mb-3.5 px-4 py-2.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-800 text-xs sm:text-[13px] flex items-center gap-2.5">
+            <span className="material-symbols-outlined !text-[18px] shrink-0 select-none" aria-hidden="true">
+              warning
+            </span>
+            <span>
+              Lưu ý: Bạn đã có <strong>{creationStatus.recentViolationCount}/{creationStatus.maxViolations}</strong> tin đăng vi phạm kiểm duyệt trong 72 giờ qua. Nếu đạt {creationStatus.maxViolations} tin vi phạm, tính năng đăng tin sẽ bị khóa trong 72 giờ.
+            </span>
+          </div>
+        ) : null}
 
         {/* Single-Viewport 2-Column Form Layout */}
         <form onSubmit={handleSubmit}>
@@ -1122,6 +1175,7 @@ export default function CreateListingPage() {
                 className="h-11 text-[15px] sm:text-base font-semibold shadow-md hover:shadow-lg active:scale-[0.99] transition-all cursor-pointer"
                 disabled={
                   submitting ||
+                  Boolean(creationStatus?.isBanned) ||
                   Boolean(
                     areaError ||
                     (listingType !== 'OFFICE' &&
@@ -1130,7 +1184,11 @@ export default function CreateListingPage() {
                   )
                 }
               >
-                {submitting ? 'Đang đăng tin...' : 'Đăng tin ngay'}
+                {creationStatus?.isBanned
+                  ? 'Tính năng đăng tin đang tạm khóa'
+                  : submitting
+                    ? 'Đang đăng tin...'
+                    : 'Đăng tin ngay'}
               </Button>
             </div>
           </div>

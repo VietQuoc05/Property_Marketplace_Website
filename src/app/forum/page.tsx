@@ -190,6 +190,34 @@ export default function ForumPage() {
   // Delete & Retry State
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [retryingId, setRetryingId] = useState<string | null>(null);
+  const [postingStatus, setPostingStatus] = useState<{
+    canPost: boolean;
+    isBanned?: boolean;
+    bannedUntil?: string | null;
+    lastPostAt: string | null;
+    nextAllowedAt: string | null;
+    remainingMs: number;
+    cooldownHours: number;
+    cooldownMinutes?: number;
+    blockReason?: 'BANNED' | 'PENDING_REVIEW' | 'COOLDOWN_24H' | null;
+    recentViolationCount?: number;
+    maxViolations?: number;
+    message: string | null;
+  } | null>(null);
+
+  const fetchPostingStatus = async (token: string) => {
+    try {
+      const res = await fetch(`${apiUrl}/forum-posts/posting-status`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setPostingStatus(data);
+      }
+    } catch {
+      // ignore
+    }
+  };
 
   const handleRetryForumModeration = async (postId: string) => {
     const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
@@ -232,12 +260,15 @@ export default function ForumPage() {
     async function initData() {
       const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
 
-      // Fetch user profile if token exists
+      // Fetch user profile & forum posting cooldown status if token exists
       if (token) {
         try {
-          const res = await fetch(`${apiUrl}/auth/me`, {
-            headers: { Authorization: `Bearer ${token}` },
-          });
+          const [res] = await Promise.all([
+            fetch(`${apiUrl}/auth/me`, {
+              headers: { Authorization: `Bearer ${token}` },
+            }),
+            fetchPostingStatus(token),
+          ]);
           if (res.ok) {
             const data = await res.json();
             setCurrentUser(data);
@@ -335,6 +366,11 @@ export default function ForumPage() {
             : p,
         ),
       );
+      const token =
+        typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
+      if (token) {
+        fetchPostingStatus(token);
+      }
     };
 
     const handleForumPostDeleted = (data: { forumPostId: string }) => {
@@ -412,6 +448,9 @@ export default function ForumPage() {
       openAuthModal({ postLogin: 'home' });
       return;
     }
+    if (postingStatus && !postingStatus.canPost) {
+      return;
+    }
     setFormError('');
     setIsModalOpen(true);
   };
@@ -467,10 +506,15 @@ export default function ForumPage() {
         return;
       }
 
-      const newPost: ForumPost = await res.json();
-      setPosts((prev) =>
-        prev.some((p) => p.id === newPost.id) ? prev : [newPost, ...prev],
-      );
+      const createdPayload: ForumPost & { deletedRejectedPostIds?: string[] } = await res.json();
+      const deletedIds = new Set(createdPayload.deletedRejectedPostIds || []);
+      setPosts((prev) => {
+        const cleaned = prev.filter((p) => !deletedIds.has(p.id));
+        return cleaned.some((p) => p.id === createdPayload.id)
+          ? cleaned
+          : [createdPayload, ...cleaned];
+      });
+      await fetchPostingStatus(token);
       setTitleInput('');
       setDetailInput('');
       setNeedSaleTypeInput('RENT');
@@ -576,15 +620,55 @@ export default function ForumPage() {
                   </p>
                 </div>
 
-                <div className="flex-shrink-0">
+                <div className="flex-shrink-0 flex flex-col gap-2">
                   <button
                     type="button"
                     onClick={handleOpenCreateModal}
-                    className="w-full sm:w-auto lg:w-full px-5 py-3 rounded-2xl bg-primary text-on-primary font-semibold text-sm shadow-md hover:bg-primary/90 active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                    disabled={Boolean(postingStatus && !postingStatus.canPost)}
+                    className="w-full sm:w-auto lg:w-full px-5 py-3 rounded-2xl bg-primary text-on-primary font-semibold text-sm shadow-md hover:bg-primary/90 active:scale-98 disabled:opacity-55 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-[20px]">add</span>
-                    <span>Đăng tin tìm kiếm</span>
+                    <span className="material-symbols-outlined text-[20px]">
+                      {postingStatus?.isBanned
+                        ? 'lock_clock'
+                        : postingStatus?.blockReason === 'PENDING_REVIEW'
+                          ? 'progress_activity'
+                          : postingStatus && !postingStatus.canPost
+                            ? 'schedule'
+                            : 'add'}
+                    </span>
+                    <span>
+                      {postingStatus?.isBanned
+                        ? 'Tạm khóa đăng tin 72 giờ'
+                        : postingStatus?.blockReason === 'PENDING_REVIEW'
+                          ? 'Đang chờ AI duyệt bài...'
+                          : postingStatus && !postingStatus.canPost
+                            ? 'Đang chờ đủ 24 giờ'
+                            : 'Đăng tin tìm kiếm'}
+                    </span>
                   </button>
+                  {postingStatus && !postingStatus.canPost && postingStatus.message && (
+                    <div
+                      className={`px-3 py-2 rounded-xl border text-[11.5px] leading-relaxed ${
+                        postingStatus.isBanned
+                          ? 'bg-rose-500/10 border-rose-500/30 text-rose-700'
+                          : 'bg-amber-500/10 border-amber-500/25 text-amber-800'
+                      }`}
+                    >
+                      {postingStatus.message}
+                    </div>
+                  )}
+                  {postingStatus &&
+                    !postingStatus.isBanned &&
+                    (postingStatus.recentViolationCount ?? 0) > 0 && (
+                      <div className="px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11.5px] text-amber-800 leading-relaxed">
+                        Lưu ý: Bạn đã có{' '}
+                        <strong>
+                          {postingStatus.recentViolationCount}/{postingStatus.maxViolations ?? 3}
+                        </strong>{' '}
+                        bài đăng diễn đàn vi phạm kiểm duyệt trong 72 giờ qua. Nếu đạt{' '}
+                        {postingStatus.maxViolations ?? 3} bài vi phạm, tính năng đăng tin diễn đàn sẽ bị khóa 72 giờ.
+                      </div>
+                    )}
                 </div>
               </div>
             </div>
@@ -958,7 +1042,7 @@ export default function ForumPage() {
                                 Nội dung không phù hợp với tiêu chuẩn cộng đồng Homers.
                               </p>
                             )}
-                            {isSystemAiModerationError(post.moderation?.reasons) && (
+                            {isSystemAiModerationError(post.moderation?.reasons) ? (
                               <button
                                 type="button"
                                 onClick={() => handleRetryForumModeration(post.id)}
@@ -976,6 +1060,10 @@ export default function ForumPage() {
                                   {retryingId === post.id ? 'Đang gửi duyệt lại...' : 'Gửi duyệt lại ngay'}
                                 </span>
                               </button>
+                            ) : (
+                              <p className="mt-2 text-[11.5px] text-ink-tertiary italic">
+                                Bài đăng bị từ chối này sẽ tự động bị xóa khi bạn đăng bài mới tiếp theo.
+                              </p>
                             )}
                           </div>
                         )}
