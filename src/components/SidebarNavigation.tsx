@@ -413,13 +413,13 @@ export const SidebarNavigation: React.FC = () => {
             );
             })()}
 
-            {/* Nhu cầu */}
+            {/* Cộng đồng */}
             {(() => {
               const isActive = pathname?.startsWith('/forum');
               return (
                 <Link
                   href="/forum"
-                  title="Nhu cầu"
+                  title="Cộng đồng"
                   className={`flex items-center justify-center md:justify-start gap-3.5 px-3 py-2.5 rounded-xl transition-all duration-150 group ${isActive
                       ? 'font-bold text-ink-primary bg-surface-container/60'
                       : 'font-medium text-ink-primary hover:bg-surface-container/50'
@@ -439,7 +439,7 @@ export const SidebarNavigation: React.FC = () => {
                     </svg>
                   </div>
                   <span className={`hidden md:inline-block text-[0.9375rem] leading-none ${isActive ? 'font-bold' : 'font-medium'}`}>
-                    Nhu cầu
+                    Cộng đồng
                   </span>
                 </Link>
               );
@@ -808,7 +808,7 @@ export const SidebarNavigation: React.FC = () => {
                 </span>
               </Link>
 
-              {/* 2. Nhu cầu */}
+              {/* 2. Cộng đồng */}
               <Link
                 href="/forum"
                 className={`flex flex-col items-center justify-center gap-0.5 py-1 transition-colors ${
@@ -833,7 +833,7 @@ export const SidebarNavigation: React.FC = () => {
                     isForumActive ? 'font-bold' : 'font-medium'
                   }`}
                 >
-                  Nhu cầu
+                  Cộng đồng
                 </span>
               </Link>
 
