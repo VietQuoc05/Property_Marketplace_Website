@@ -21,6 +21,8 @@ interface Ward {
   name: string;
 }
 
+const MAX_LISTING_IMAGES = 10;
+
 const listingTypes = [
   { value: 'APARTMENT', label: 'Căn hộ / Chung cư' },
   { value: 'HOUSE', label: 'Nhà riêng / Nguyên căn' },
@@ -78,6 +80,7 @@ export default function CreateListingPage() {
   // Image files & preview state
   const [imageFiles, setImageFiles] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  const [imageLimitError, setImageLimitError] = useState('');
   const [activePreviewIndex, setActivePreviewIndex] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [draggedThumbIndex, setDraggedThumbIndex] = useState<number | null>(null);
@@ -166,17 +169,40 @@ export default function CreateListingPage() {
     fetchWards();
   }, [selectedDistrictId, apiUrl]);
 
+  // Shared helper enforcing MAX_LISTING_IMAGES (10)
+  const addImageFiles = (incomingFiles: File[]) => {
+    const validImages = incomingFiles.filter((file) =>
+      file.type.startsWith('image/')
+    );
+    if (validImages.length === 0) return;
+
+    const remainingSlots = MAX_LISTING_IMAGES - imageFiles.length;
+    if (remainingSlots <= 0) {
+      setImageLimitError(
+        `Mỗi tin đăng chỉ được tải lên tối đa ${MAX_LISTING_IMAGES} ảnh.`
+      );
+      return;
+    }
+
+    const acceptedFiles = validImages.slice(0, remainingSlots);
+    if (validImages.length > remainingSlots) {
+      setImageLimitError(
+        `Mỗi tin đăng chỉ được tối đa ${MAX_LISTING_IMAGES} ảnh. Hệ thống đã giữ ${acceptedFiles.length} ảnh hợp lệ đầu tiên.`
+      );
+    } else {
+      setImageLimitError('');
+    }
+
+    const previewsArray = acceptedFiles.map((file) => URL.createObjectURL(file));
+    setImageFiles((prev) => [...prev, ...acceptedFiles]);
+    setImagePreviews((prev) => [...prev, ...previewsArray]);
+  };
+
   // Handle Image File Selection
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
-      const filesArray = Array.from(e.target.files);
-      setImageFiles((prev) => [...prev, ...filesArray]);
-
-      const previewsArray = filesArray.map((file) => URL.createObjectURL(file));
-      setImagePreviews((prev) => {
-        const updated = [...prev, ...previewsArray];
-        return updated;
-      });
+      addImageFiles(Array.from(e.target.files));
+      e.target.value = '';
     }
   };
 
@@ -194,11 +220,7 @@ export default function CreateListingPage() {
     e.preventDefault();
     setIsDragging(false);
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      const filesArray = Array.from(e.dataTransfer.files).filter((file) => file.type.startsWith('image/'));
-      if (filesArray.length === 0) return;
-      setImageFiles((prev) => [...prev, ...filesArray]);
-      const previewsArray = filesArray.map((file) => URL.createObjectURL(file));
-      setImagePreviews((prev) => [...prev, ...previewsArray]);
+      addImageFiles(Array.from(e.dataTransfer.files));
     }
   };
 
@@ -326,6 +348,7 @@ export default function CreateListingPage() {
   };
 
   const removeImage = (index: number) => {
+    setImageLimitError('');
     setImageFiles((prev) => prev.filter((_, i) => i !== index));
     setImagePreviews((prev) => {
       const targetUrl = prev[index];
@@ -388,6 +411,13 @@ export default function CreateListingPage() {
 
     if (!selectedCityId) {
       setErrorMessage('Vui lòng chọn Tỉnh/Thành phố.');
+      return;
+    }
+
+    if (imageFiles.length > MAX_LISTING_IMAGES) {
+      const msg = `Mỗi tin đăng chỉ được tải lên tối đa ${MAX_LISTING_IMAGES} ảnh.`;
+      setImageLimitError(msg);
+      setErrorMessage(msg);
       return;
     }
 
@@ -550,12 +580,25 @@ export default function CreateListingPage() {
                     <span className="material-symbols-outlined !text-[20px] text-accent-warm">collections</span>
                     Hình ảnh thực tế
                   </h2>
-                  {imagePreviews.length > 0 && (
-                    <span className="text-xs font-medium text-ink-secondary bg-surface-container px-2.5 py-1 rounded-full border border-border-subtle">
-                      Đã chọn {imagePreviews.length} ảnh
-                    </span>
-                  )}
+                  <span
+                    className={`text-xs font-medium px-2.5 py-1 rounded-full border ${
+                      imagePreviews.length >= MAX_LISTING_IMAGES
+                        ? 'text-amber-800 bg-amber-500/12 border-amber-500/30'
+                        : 'text-ink-secondary bg-surface-container border-border-subtle'
+                    }`}
+                  >
+                    {imagePreviews.length > 0
+                      ? `Đã chọn ${imagePreviews.length}/${MAX_LISTING_IMAGES} ảnh`
+                      : `Tối đa ${MAX_LISTING_IMAGES} ảnh`}
+                  </span>
                 </div>
+
+                {imageLimitError && (
+                  <div className="px-3 py-2 rounded-xl bg-amber-500/12 border border-amber-500/30 text-amber-800 text-xs font-medium flex items-center gap-1.5">
+                    <span className="material-symbols-outlined !text-[16px] shrink-0">info</span>
+                    <span>{imageLimitError}</span>
+                  </div>
+                )}
 
                 {/* Hero Image Preview or Dropzone */}
                 {imagePreviews.length > 0 ? (
@@ -659,7 +702,7 @@ export default function CreateListingPage() {
                       Tải lên ảnh bất động sản
                     </p>
                     <p className="font-body-md text-xs sm:text-[13px] text-ink-secondary max-w-xs mb-2.5">
-                      Kéo thả hoặc bấm để chọn ảnh từ thiết bị
+                      Kéo thả hoặc bấm để chọn tối đa {MAX_LISTING_IMAGES} ảnh từ thiết bị
                     </p>
                     <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/12 border border-amber-500/30 text-amber-800 text-[11px] sm:text-xs font-medium mb-3">
                       <span>Ảnh đầu tiên sẽ xuất hiện làm ảnh bìa trên bảng tin</span>
@@ -774,20 +817,22 @@ export default function CreateListingPage() {
                         );
                       })}
 
-                      {/* Add More Slot */}
-                      <label className="w-16 h-16 rounded-xl border-2 border-dashed border-border-strong hover:border-primary bg-surface-container/40 flex flex-col items-center justify-center cursor-pointer text-ink-secondary hover:text-primary transition-all flex-shrink-0 group">
-                        <span className="material-symbols-outlined !text-[19px] group-hover:scale-110 transition-transform">
-                          add_photo_alternate
-                        </span>
-                        <span className="text-[10px] font-medium">Thêm</span>
-                        <input
-                          type="file"
-                          multiple
-                          accept="image/*"
-                          onChange={handleImageChange}
-                          className="hidden"
-                        />
-                      </label>
+                      {/* Add More Slot (hidden when reaching MAX_LISTING_IMAGES) */}
+                      {imagePreviews.length < MAX_LISTING_IMAGES && (
+                        <label className="w-16 h-16 rounded-xl border-2 border-dashed border-border-strong hover:border-primary bg-surface-container/40 flex flex-col items-center justify-center cursor-pointer text-ink-secondary hover:text-primary transition-all flex-shrink-0 group">
+                          <span className="material-symbols-outlined !text-[19px] group-hover:scale-110 transition-transform">
+                            add_photo_alternate
+                          </span>
+                          <span className="text-[10px] font-medium">Thêm</span>
+                          <input
+                            type="file"
+                            multiple
+                            accept="image/*"
+                            onChange={handleImageChange}
+                            className="hidden"
+                          />
+                        </label>
+                      )}
                     </div>
 
                     <p className="text-[11.5px] text-ink-secondary flex items-center gap-1.5 px-0.5">
