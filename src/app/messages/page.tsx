@@ -794,6 +794,120 @@ function MessagesContent() {
   // Chat Settings Modal state
   const [showSettingsModal, setShowSettingsModal] = useState(false);
 
+  // Conversation Row "..." Menu & Delete Confirmation Modal state
+  const [openConvMenu, setOpenConvMenu] = useState<{
+    convId: string;
+    isArchived: boolean;
+    title: string;
+    top: number;
+    right: number;
+    openUp: boolean;
+  } | null>(null);
+  const convMenuRef = useRef<HTMLDivElement>(null);
+  const [confirmDeleteConv, setConfirmDeleteConv] = useState<{
+    id: string;
+    title: string;
+  } | null>(null);
+  const [deletingConv, setDeletingConv] = useState(false);
+
+  useEffect(() => {
+    if (!openConvMenu) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (
+        convMenuRef.current &&
+        !convMenuRef.current.contains(e.target as Node)
+      ) {
+        setOpenConvMenu(null);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenConvMenu(null);
+    };
+    const handleViewportChange = () => setOpenConvMenu(null);
+
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleKey);
+    window.addEventListener('resize', handleViewportChange);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKey);
+      window.removeEventListener('resize', handleViewportChange);
+    };
+  }, [openConvMenu]);
+
+  const handleOpenConvMenu = (
+    e: React.MouseEvent<HTMLButtonElement>,
+    conv: Conversation,
+    title: string,
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (openConvMenu?.convId === conv.id) {
+      setOpenConvMenu(null);
+      return;
+    }
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    const openUp = window.innerHeight - rect.bottom < 120;
+    const right = Math.max(8, window.innerWidth - rect.right);
+    const top = openUp ? rect.top - 6 : rect.bottom + 6;
+
+    setOpenConvMenu({
+      convId: conv.id,
+      isArchived: !!conv.isArchived,
+      title,
+      top,
+      right,
+      openUp,
+    });
+  };
+
+  const handleConfirmDeleteConversation = async () => {
+    if (!confirmDeleteConv || deletingConv) return;
+    const token = localStorage.getItem('accessToken');
+    if (!token) return;
+
+    const targetId = confirmDeleteConv.id;
+    setDeletingConv(true);
+    try {
+      const res = await fetch(`${apiUrl}/conversations/${targetId}`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (!res.ok) {
+        alert('Không thể xóa đoạn chat lúc này. Vui lòng thử lại sau.');
+        return;
+      }
+
+      setConversations((prev) => {
+        const next = prev.filter((c) => c.id !== targetId);
+        if (showArchived && !next.some((c) => c.isArchived)) {
+          setShowArchived(false);
+        }
+        return next;
+      });
+
+      if (selectedConv?.id === targetId) {
+        setSelectedConv(null);
+        setSelectedConvId(null);
+        setMessages([]);
+        setShowSettingsModal(false);
+        router.replace('/messages');
+      }
+
+      setConfirmDeleteConv(null);
+    } catch (err) {
+      console.error('Error deleting conversation:', err);
+      alert('Lỗi kết nối máy chủ khi xóa đoạn chat.');
+    } finally {
+      setDeletingConv(false);
+    }
+  };
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatScrollRef = useRef<HTMLDivElement>(null);
   const [showScrollBottom, setShowScrollBottom] = useState(false);
@@ -1647,9 +1761,8 @@ function MessagesContent() {
       {/* CỘT TRÁI: Danh sách các đoạn chat (Instagram Style)          */}
       {/* ============================================================ */}
       <aside
-        className={`w-full md:w-[350px] lg:w-[390px] xl:w-[420px] flex-shrink-0 flex flex-col h-full border-r border-border-subtle bg-surface z-10 transition-all ${
-          selectedConv ? 'hidden md:flex' : 'flex'
-        }`}
+        className={`w-full md:w-[350px] lg:w-[390px] xl:w-[420px] flex-shrink-0 flex flex-col h-full border-r border-border-subtle bg-surface z-10 transition-all ${selectedConv ? 'hidden md:flex' : 'flex'
+          }`}
       >
         {/* Header: User Handle / Title */}
         <div className="h-16 px-4 flex items-center justify-between border-b border-border-subtle/70 bg-surface/80 backdrop-blur-md flex-shrink-0">
@@ -1842,11 +1955,10 @@ function MessagesContent() {
             <button
               type="button"
               onClick={() => setShowArchived(false)}
-              className={`px-2.5 py-0.5 rounded-full text-xs font-semibold transition-all ${
-                !showArchived
+              className={`px-2.5 py-0.5 rounded-full text-xs font-semibold transition-all ${!showArchived
                   ? 'bg-ink-primary text-white shadow-xs'
                   : 'text-ink-secondary hover:text-ink-primary'
-              }`}
+                }`}
             >
               Chính ({activeConversations.length})
             </button>
@@ -1854,11 +1966,10 @@ function MessagesContent() {
               <button
                 type="button"
                 onClick={() => setShowArchived(true)}
-                className={`px-2.5 py-0.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1 ${
-                  showArchived
+                className={`px-2.5 py-0.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1 ${showArchived
                     ? 'bg-ink-primary text-white shadow-xs'
                     : 'text-ink-secondary hover:text-ink-primary'
-                }`}
+                  }`}
               >
                 <span className="material-symbols-outlined text-[12px]">archive</span>
                 <span>Lưu trữ ({archivedConversations.length})</span>
@@ -1868,7 +1979,12 @@ function MessagesContent() {
         </div>
 
         {/* Scrollable Conversation Items */}
-        <div className="flex-1 overflow-y-auto px-2 py-1 flex flex-col gap-1 chat-scrollbar">
+        <div
+          onScroll={() => {
+            if (openConvMenu) setOpenConvMenu(null);
+          }}
+          className="flex-1 overflow-y-auto px-2 py-1 flex flex-col gap-1 chat-scrollbar"
+        >
           {loadingConvs ? (
             <div className="flex flex-col gap-2 p-1">
               {[1, 2, 3, 4, 5, 6].map((i) => (
@@ -1957,11 +2073,10 @@ function MessagesContent() {
                       setSelectedConvId(conv.id);
                     }
                   }}
-                  className={`group flex items-center gap-3 px-3 py-2.5 rounded-2xl transition-all text-left cursor-pointer select-none relative ${
-                    isSelected
+                  className={`group flex items-center gap-3 px-3 py-2.5 rounded-2xl transition-all text-left cursor-pointer select-none relative ${isSelected
                       ? 'bg-surface-container-high border border-border-subtle shadow-2xs'
                       : 'hover:bg-surface-container/60 border border-transparent'
-                  }`}
+                    }`}
                 >
                   <div className="relative flex-shrink-0">
                     {isContractItem ? (
@@ -2004,15 +2119,18 @@ function MessagesContent() {
                     </p>
                   </div>
 
-                  {/* Archive Button */}
+                  {/* More Options (...) Button */}
                   <button
                     type="button"
-                    onClick={(e) => handleToggleArchive(e, conv.id, !!conv.isArchived)}
-                    title={conv.isArchived ? 'Bỏ lưu trữ' : 'Lưu trữ đoạn chat'}
-                    className="w-7 h-7 rounded-full flex items-center justify-center text-ink-tertiary hover:text-ink-primary hover:bg-surface-variant transition-colors opacity-0 group-hover:opacity-100 flex-shrink-0"
+                    onClick={(e) => handleOpenConvMenu(e, conv, titleText)}
+                    title="Tùy chọn đoạn chat"
+                    className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors flex-shrink-0 cursor-pointer ${openConvMenu?.convId === conv.id
+                        ? 'opacity-100 bg-surface-variant text-ink-primary'
+                        : 'text-ink-tertiary hover:text-ink-primary hover:bg-surface-variant opacity-100 md:opacity-0 md:group-hover:opacity-100'
+                      }`}
                   >
-                    <span className="material-symbols-outlined text-[16px]">
-                      {conv.isArchived ? 'unarchive' : 'archive'}
+                    <span className="material-symbols-outlined text-[18px]">
+                      more_horiz
                     </span>
                   </button>
 
@@ -2030,9 +2148,8 @@ function MessagesContent() {
       {/* CỘT PHẢI: Đoạn chat đang chọn HOẶC Màn hình chờ (Empty)      */}
       {/* ============================================================ */}
       <section
-        className={`flex-1 flex flex-col h-full bg-surface-card/10 min-w-0 transition-all ${
-          selectedConv ? 'flex' : 'hidden md:flex'
-        }`}
+        className={`flex-1 flex flex-col h-full bg-surface-card/10 min-w-0 transition-all ${selectedConv ? 'flex' : 'hidden md:flex'
+          }`}
       >
         {selectedConv ? (
           <>
@@ -2102,20 +2219,8 @@ function MessagesContent() {
                 )}
               </div>
 
-              {/* Action Icons (Archive, Info) */}
+              {/* Action Icon (Info) */}
               <div className="flex items-center gap-1 flex-shrink-0">
-
-                <button
-                  type="button"
-                  onClick={(e) => handleToggleArchive(e, selectedConv.id, !!selectedConv.isArchived)}
-                  className="w-9 h-9 rounded-full flex items-center justify-center text-ink-primary hover:bg-surface-container active:scale-95 transition-all"
-                  title={selectedConv.isArchived ? 'Bỏ lưu trữ đoạn chat' : 'Lưu trữ đoạn chat'}
-                >
-                  <span className="material-symbols-outlined text-[20px]">
-                    {selectedConv.isArchived ? 'unarchive' : 'archive'}
-                  </span>
-                </button>
-
                 <button
                   type="button"
                   onClick={() => setShowSettingsModal(true)}
@@ -2198,9 +2303,8 @@ function MessagesContent() {
                           </div>
                         )}
                         <div
-                          className={`flex gap-2.5 max-w-[85%] ${
-                            isMe ? 'self-end flex-row-reverse' : 'self-start flex-row'
-                          }`}
+                          className={`flex gap-2.5 max-w-[85%] ${isMe ? 'self-end flex-row-reverse' : 'self-start flex-row'
+                            }`}
                         >
                           {/* Sender Avatar */}
                           <div className="flex-shrink-0 self-start mt-0.5">
@@ -2212,11 +2316,10 @@ function MessagesContent() {
                               />
                             ) : (
                               <div
-                                className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-[11px] shadow-xs ${
-                                  isMe
+                                className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-[11px] shadow-xs ${isMe
                                     ? 'bg-primary/20 text-primary'
                                     : 'bg-secondary-container text-ink-primary'
-                                }`}
+                                  }`}
                               >
                                 {initials}
                               </div>
@@ -2241,11 +2344,10 @@ function MessagesContent() {
                                     window.open(`/listings/${msg.listing!.id}`, '_blank', 'noopener,noreferrer');
                                   }
                                 }}
-                                className={`mb-2 w-full max-w-sm rounded-2xl overflow-hidden border transition-all cursor-pointer group shadow-xs hover:shadow-md ${
-                                  isMe
+                                className={`mb-2 w-full max-w-sm rounded-2xl overflow-hidden border transition-all cursor-pointer group shadow-xs hover:shadow-md ${isMe
                                     ? 'bg-surface-card border-border-subtle/80 hover:border-primary'
                                     : 'bg-surface-card border-border-subtle/80 hover:border-primary'
-                                }`}
+                                  }`}
                               >
                                 <div className="relative aspect-[16/9] w-full bg-surface-container overflow-hidden">
                                   {msg.listing.imageUrl ? (
@@ -2298,11 +2400,10 @@ function MessagesContent() {
                                 <div className="flex flex-wrap items-center gap-1.5">
                                   {msg.forumPost.needSaleType && (
                                     <span
-                                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                        msg.forumPost.needSaleType === 'RENT'
+                                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${msg.forumPost.needSaleType === 'RENT'
                                           ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'
                                           : 'bg-blue-50 text-blue-700 border border-blue-200/80'
-                                      }`}
+                                        }`}
                                     >
                                       {msg.forumPost.needSaleType === 'RENT' ? 'Cần thuê' : 'Cần mua'}
                                     </span>
@@ -2341,9 +2442,8 @@ function MessagesContent() {
                                     <>
                                       {images.length > 0 && (
                                         <div
-                                          className={`grid gap-1.5 rounded-2xl overflow-hidden ${
-                                            images.length === 1 ? 'grid-cols-1' : 'grid-cols-2'
-                                          }`}
+                                          className={`grid gap-1.5 rounded-2xl overflow-hidden ${images.length === 1 ? 'grid-cols-1' : 'grid-cols-2'
+                                            }`}
                                         >
                                           {images.map((imgUrl, imgIdx) => {
                                             const fullUrl = getAttachmentUrl(imgUrl);
@@ -2358,9 +2458,8 @@ function MessagesContent() {
                                                 <img
                                                   src={fullUrl}
                                                   alt="Hình ảnh đính kèm"
-                                                  className={`w-full object-cover transition-transform group-hover:scale-105 duration-200 ${
-                                                    images.length === 1 ? 'max-h-72 min-h-32' : 'h-36'
-                                                  }`}
+                                                  className={`w-full object-cover transition-transform group-hover:scale-105 duration-200 ${images.length === 1 ? 'max-h-72 min-h-32' : 'h-36'
+                                                    }`}
                                                   loading="lazy"
                                                 />
                                               </a>
@@ -2386,11 +2485,10 @@ function MessagesContent() {
                                                 target="_blank"
                                                 rel="noopener noreferrer"
                                                 download
-                                                className={`flex items-center gap-2.5 p-2.5 rounded-xl border transition-all text-left ${
-                                                  isMe
+                                                className={`flex items-center gap-2.5 p-2.5 rounded-xl border transition-all text-left ${isMe
                                                     ? 'bg-primary/10 border-primary/20 hover:bg-primary/20 text-ink-primary'
                                                     : 'bg-surface-card border-border-subtle hover:bg-surface-secondary text-ink-primary'
-                                                }`}
+                                                  }`}
                                               >
                                                 <div className={`w-10 h-10 rounded-xl ${fileInfo.bgClass} flex items-center justify-center flex-shrink-0 ${fileInfo.iconColor} border ${fileInfo.borderClass} shadow-2xs`}>
                                                   <FileTypeIcon filename={displayName} className="w-[22px] h-[26px]" />
@@ -2420,11 +2518,10 @@ function MessagesContent() {
                             {/* Text Message Content */}
                             {msg.content && msg.content.trim() !== '' && (
                               <div
-                                className={`px-4 py-2.5 rounded-2xl font-body-md text-sm shadow-xs break-words whitespace-pre-wrap ${
-                                  isMe
+                                className={`px-4 py-2.5 rounded-2xl font-body-md text-sm shadow-xs break-words whitespace-pre-wrap ${isMe
                                     ? 'bg-primary text-on-primary rounded-tr-xs shadow-[inset_0_0.5px_0_0_rgba(255,255,255,0.2)]'
                                     : 'bg-surface-card text-ink-primary rounded-tl-xs border border-border-subtle'
-                                }`}
+                                  }`}
                               >
                                 {msg.content.split(/(https?:\/\/[^\s]+)/g).map((part, partIdx) => {
                                   if (/^https?:\/\/[^\s]+$/i.test(part)) {
@@ -2748,6 +2845,13 @@ function MessagesContent() {
             const fakeEvent = { preventDefault: () => { }, stopPropagation: () => { } } as any;
             handleToggleArchive(fakeEvent, selectedConv.id, currentArchived);
           }}
+          onDeleteConversation={() => {
+            const title = isContract
+              ? selectedConv.contract?.name || 'Đoạn chat hợp đồng'
+              : otherUser?.fullName || 'Người dùng Homers';
+            setShowSettingsModal(false);
+            setConfirmDeleteConv({ id: selectedConv.id, title });
+          }}
           onUpdateConversationName={(newName) => {
             setSelectedConv((prev) =>
               prev && prev.contract
@@ -2776,6 +2880,111 @@ function MessagesContent() {
             }
           }}
         />
+      )}
+
+      {/* Floating "..." Dropdown Menu for Conversation Row */}
+      {openConvMenu && (
+        <div
+          ref={convMenuRef}
+          style={{
+            position: 'fixed',
+            top: openConvMenu.top,
+            right: openConvMenu.right,
+            transform: openConvMenu.openUp ? 'translateY(-100%)' : undefined,
+          }}
+          className="z-[80] w-52 bg-surface-card rounded-2xl shadow-xl border border-border-subtle p-1.5 flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-150"
+        >
+          <button
+            type="button"
+            onClick={(e) => {
+              handleToggleArchive(e, openConvMenu.convId, openConvMenu.isArchived);
+              setOpenConvMenu(null);
+            }}
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-ink-primary hover:bg-surface-container transition-colors text-left cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-[17px] text-ink-secondary">
+              {openConvMenu.isArchived ? 'unarchive' : 'archive'}
+            </span>
+            <span>
+              {openConvMenu.isArchived ? 'Bỏ lưu trữ đoạn chat' : 'Lưu trữ đoạn chat'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              const target = {
+                id: openConvMenu.convId,
+                title: openConvMenu.title,
+              };
+              setOpenConvMenu(null);
+              setConfirmDeleteConv(target);
+            }}
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-500/10 transition-colors text-left cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-[17px] text-rose-600">
+              delete
+            </span>
+            <span>Xóa đoạn chat</span>
+          </button>
+        </div>
+      )}
+
+      {/* Delete Conversation Confirmation Modal */}
+      {confirmDeleteConv && (
+        <div
+          onClick={() => {
+            if (!deletingConv) setConfirmDeleteConv(null);
+          }}
+          className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-surface-card rounded-2xl border border-border-subtle shadow-2xl w-full max-w-sm p-5 flex flex-col gap-4 animate-in zoom-in-95 duration-150"
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-full bg-rose-500/12 text-rose-600 flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-[20px]">delete</span>
+              </div>
+              <div className="min-w-0">
+                <h3 className="font-headline-sm text-base font-bold text-ink-primary">
+                  Xóa đoạn chat?
+                </h3>
+                <p className="text-xs text-ink-secondary mt-1 leading-relaxed">
+                  Đoạn chat với <strong className="text-ink-primary">{confirmDeleteConv.title}</strong> và lịch sử tin nhắn sẽ bị xóa khỏi danh sách của bạn. Hành động này không thể hoàn tác.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={deletingConv}
+                onClick={() => setConfirmDeleteConv(null)}
+                className="px-4 py-2 rounded-xl bg-surface-container hover:bg-surface-variant text-ink-primary text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                disabled={deletingConv}
+                onClick={handleConfirmDeleteConversation}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors disabled:opacity-60 flex items-center gap-1.5 shadow-xs cursor-pointer"
+              >
+                {deletingConv ? (
+                  <>
+                    <div className="w-3.5 h-3.5 rounded-full border-2 border-white border-t-transparent animate-spin" />
+                    <span>Đang xóa...</span>
+                  </>
+                ) : (
+                  <span>Xóa đoạn chat</span>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Modal: Tạo đoạn chat hợp đồng */}

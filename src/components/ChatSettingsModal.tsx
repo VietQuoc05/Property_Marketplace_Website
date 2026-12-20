@@ -52,6 +52,7 @@ interface ChatSettingsModalProps {
   } | null;
   isArchived?: boolean;
   onToggleArchive?: () => void;
+  onDeleteConversation?: () => void;
   onUpdateConversationName?: (newName: string) => void;
   onOpenDirectChat?: (targetUserId: string) => void;
   onLeaveContractSuccess?: () => void;
@@ -64,6 +65,7 @@ export const ChatSettingsModal: React.FC<ChatSettingsModalProps> = ({
   currentUser,
   isArchived,
   onToggleArchive,
+  onDeleteConversation,
   onUpdateConversationName,
   onOpenDirectChat,
   onLeaveContractSuccess,
@@ -682,33 +684,60 @@ export const ChatSettingsModal: React.FC<ChatSettingsModalProps> = ({
             </div>
           )}
 
-          {/* Quick Actions (Archive / Unarchive) */}
-          {onToggleArchive && (
-            <div className="pt-2.5 border-t border-border-subtle">
-              <button
-                type="button"
-                onClick={onToggleArchive}
-                className="w-full flex items-center justify-between p-3 rounded-xl bg-surface-container/60 hover:bg-surface-container text-ink-primary transition-colors text-left cursor-pointer"
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className="material-symbols-outlined text-[19px] text-ink-secondary">
-                    {isArchived ? 'unarchive' : 'archive'}
-                  </span>
-                  <div>
-                    <div className="text-[13px] font-semibold text-ink-primary leading-tight">
-                      {isArchived ? 'Bỏ lưu trữ đoạn chat này' : 'Lưu trữ đoạn chat này'}
-                    </div>
-                    <div className="text-xs text-ink-tertiary mt-0.5">
-                      {isArchived
-                        ? 'Đưa đoạn chat này trở lại hộp thư đến'
-                        : 'Ẩn đoạn chat khỏi danh sách chính nhưng vẫn giữ tin nhắn'}
+          {/* Quick Actions (Archive / Unarchive & Delete) */}
+          {(onToggleArchive || onDeleteConversation) && (
+            <div className="pt-2.5 border-t border-border-subtle flex flex-col gap-2">
+              {onToggleArchive && (
+                <button
+                  type="button"
+                  onClick={onToggleArchive}
+                  className="w-full flex items-center justify-between p-3 rounded-xl bg-surface-container/60 hover:bg-surface-container text-ink-primary transition-colors text-left cursor-pointer"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className="material-symbols-outlined text-[19px] text-ink-secondary">
+                      {isArchived ? 'unarchive' : 'archive'}
+                    </span>
+                    <div>
+                      <div className="text-[13px] font-semibold text-ink-primary leading-tight">
+                        {isArchived ? 'Bỏ lưu trữ đoạn chat này' : 'Lưu trữ đoạn chat này'}
+                      </div>
+                      <div className="text-xs text-ink-tertiary mt-0.5">
+                        {isArchived
+                          ? 'Đưa đoạn chat này trở lại hộp thư đến'
+                          : 'Ẩn đoạn chat khỏi danh sách chính nhưng vẫn giữ tin nhắn'}
+                      </div>
                     </div>
                   </div>
-                </div>
-                <span className="material-symbols-outlined text-[18px] text-ink-quaternary shrink-0">
-                  chevron_right
-                </span>
-              </button>
+                  <span className="material-symbols-outlined text-[18px] text-ink-quaternary shrink-0">
+                    chevron_right
+                  </span>
+                </button>
+              )}
+
+              {onDeleteConversation && (
+                <button
+                  type="button"
+                  onClick={onDeleteConversation}
+                  className="w-full flex items-center justify-between p-3 rounded-xl bg-rose-500/8 hover:bg-rose-500/15 border border-rose-500/20 text-rose-600 transition-colors text-left cursor-pointer"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className="material-symbols-outlined text-[19px] text-rose-600">
+                      delete
+                    </span>
+                    <div>
+                      <div className="text-[13px] font-semibold text-rose-600 leading-tight">
+                        Xóa đoạn chat
+                      </div>
+                      <div className="text-xs text-rose-600/80 mt-0.5">
+                        Xóa đoạn chat và lịch sử tin nhắn khỏi danh sách của bạn
+                      </div>
+                    </div>
+                  </div>
+                  <span className="material-symbols-outlined text-[18px] text-rose-500/70 shrink-0">
+                    chevron_right
+                  </span>
+                </button>
+              )}
             </div>
           )}
         </div>
