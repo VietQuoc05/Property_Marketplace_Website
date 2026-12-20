@@ -402,7 +402,7 @@ export const ChatSettingsModal: React.FC<ChatSettingsModalProps> = ({
 
                     <div className="flex items-center gap-2 mt-1 flex-wrap">
                       <span className="px-2 py-0.5 rounded-full bg-surface-container text-ink-secondary text-[11px] font-medium">
-                        Đoạn chat hợp đồng nhóm
+                        Đoạn chat nhóm
                       </span>
                       {conversation.contract?.status && (
                         <span
