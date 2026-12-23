@@ -7,7 +7,11 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { ProfileSkeleton } from '@/components/ui/Skeleton';
 import { openAuthModal } from '@/lib/auth-modal';
-import { DailyQuestsModal, DailyTasksOverview } from '@/components/DailyQuestsModal';
+import {
+  DailyQuestsModal,
+  DailyTasksOverview,
+  getProfessionalScoreTheme,
+} from '@/components/DailyQuestsModal';
 
 interface UserProfile {
   id?: string;
@@ -490,6 +494,12 @@ export default function ProfilePage() {
     ? (user.avatarUrl.startsWith('http') ? user.avatarUrl : `${apiUrl}${user.avatarUrl}`)
     : undefined;
 
+  const currentScore = user?.professionalScore ?? 0;
+  const scoreTheme = getProfessionalScoreTheme(currentScore);
+  const hasUnfinishedDailyTasks = questsOverview
+    ? questsOverview.tasks.some((t) => !t.completed)
+    : false;
+
   return (
     <div className="flex flex-col min-h-screen bg-surface">
       <main className="flex-1 max-w-6xl 2xl:max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 pt-3 sm:pt-4 pb-16 flex flex-col gap-5 sm:gap-6">
@@ -572,22 +582,18 @@ export default function ProfilePage() {
                       <span className="material-symbols-outlined text-[16px]">edit</span>
                     </button>
 
-                    {/* Professional Score Badge */}
+                    {/* Professional Score Badge (6-tier milestone colors) */}
                     <button
                       type="button"
                       onClick={() => setShowQuestsModal(true)}
                       title="Xem điểm chuyên nghiệp và nhiệm vụ trong ngày"
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-bold transition-all cursor-pointer hover:shadow-xs active:scale-95 ${
-                        (user?.professionalScore ?? 0) < 0
-                          ? 'bg-rose-500/12 border-rose-500/30 text-rose-700'
-                          : 'bg-amber-500/15 border-amber-500/35 text-amber-800 hover:bg-amber-500/22'
-                      }`}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-bold transition-all cursor-pointer active:scale-95 ${scoreTheme.badgeClass}`}
                     >
-                      <span className="material-symbols-outlined text-[15px] leading-none shrink-0">
+                      <span className={`material-symbols-outlined text-[15px] leading-none shrink-0 ${scoreTheme.iconClass}`}>
                         workspace_premium
                       </span>
                       <span>
-                        {user?.professionalScore ?? 0} Điểm chuyên nghiệp
+                        {currentScore} Điểm chuyên nghiệp
                       </span>
                     </button>
                   </div>
@@ -631,14 +637,23 @@ export default function ProfilePage() {
                     <button
                       type="button"
                       onClick={() => setShowQuestsModal(true)}
-                      className="col-span-full lg:col-span-1 min-w-0 h-10 sm:h-11 px-3.5 sm:px-4.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-900 font-label-md text-[11.5px] min-[380px]:text-[12.5px] sm:text-label-md whitespace-nowrap shadow-xs flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer active:scale-95"
+                      className="relative col-span-full lg:col-span-1 min-w-0 h-10 sm:h-11 px-3.5 sm:px-4.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-800 font-label-md text-[11.5px] min-[380px]:text-[12.5px] sm:text-label-md whitespace-nowrap shadow-xs flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer active:scale-95"
                     >
-                      <span className="material-symbols-outlined text-[16px] sm:text-[18px] leading-none shrink-0 text-amber-700">
+                      {hasUnfinishedDailyTasks && (
+                        <span
+                          className="absolute -top-0.5 -right-0.5 flex h-3 w-3 pointer-events-none"
+                          title="Bạn còn nhiệm vụ hằng ngày chưa hoàn thành"
+                        >
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
+                          <span className="relative inline-flex rounded-full h-3 w-3 bg-rose-500 ring-2 ring-surface-card" />
+                        </span>
+                      )}
+                      <span className="material-symbols-outlined text-[16px] sm:text-[18px] leading-none shrink-0 text-emerald-700">
                         military_tech
                       </span>
                       <span className="font-semibold truncate">Nhiệm vụ</span>
                       {questsOverview && (
-                        <span className="px-1.5 py-0.5 rounded-full bg-amber-600/15 text-amber-900 text-[10.5px] font-bold leading-none">
+                        <span className="px-1.5 py-0.5 rounded-full bg-emerald-600/18 text-emerald-900 text-[10.5px] font-bold leading-none">
                           +{questsOverview.todayEarnedPoints}/{questsOverview.maxDailyPoints}
                         </span>
                       )}
@@ -724,26 +739,29 @@ export default function ProfilePage() {
 
               {/* Stats / Info Summary */}
               <div className="lg:col-span-4 flex flex-col justify-between gap-3">
-                {/* Điểm chuyên nghiệp & Nhiệm vụ */}
+                {/* Điểm chuyên nghiệp Card (6-tier milestone colors) */}
                 <button
                   type="button"
                   onClick={() => setShowQuestsModal(true)}
-                  className="bg-amber-500/8 hover:bg-amber-500/14 p-3.5 sm:p-4 rounded-xl border border-amber-500/25 flex items-center justify-between transition-all group cursor-pointer text-left"
+                  className={`p-3.5 sm:p-4 rounded-xl border flex items-center justify-between transition-all group cursor-pointer text-left ${scoreTheme.cardClass}`}
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-amber-500/20 text-amber-700 flex items-center justify-center shrink-0">
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${scoreTheme.cardIconWrapClass}`}>
                       <span className="material-symbols-outlined text-[20px]">workspace_premium</span>
                     </div>
                     <div>
                       <div className="text-[11px] text-ink-tertiary font-medium">Điểm chuyên nghiệp</div>
-                      <div className="font-bold text-base text-ink-primary group-hover:text-amber-800 transition-colors">
-                        {user?.professionalScore ?? 0} điểm
+                      <div className={`font-bold text-base transition-colors ${scoreTheme.cardTextAccentClass}`}>
+                        {currentScore} điểm
                       </div>
                     </div>
                   </div>
-                  <span className="text-xs font-semibold text-amber-800 flex items-center gap-0.5">
+                  <span className="relative text-xs font-semibold text-emerald-700 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 rounded-full flex items-center gap-0.5">
+                    {hasUnfinishedDailyTasks && (
+                      <span className="w-2 h-2 rounded-full bg-rose-500 mr-1 shrink-0" />
+                    )}
                     <span>Nhiệm vụ</span>
-                    <span className="material-symbols-outlined text-[18px] group-hover:translate-x-0.5 transition-transform">
+                    <span className="material-symbols-outlined text-[16px] group-hover:translate-x-0.5 transition-transform">
                       chevron_right
                     </span>
                   </span>

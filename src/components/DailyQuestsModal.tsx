@@ -3,6 +3,119 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
+export interface ProfessionalScoreTheme {
+  tierLabel: string;
+  badgeClass: string;
+  iconClass: string;
+  cardClass: string;
+  cardIconWrapClass: string;
+  cardTextAccentClass: string;
+  heroBannerClass: string;
+  heroTierPillClass: string;
+}
+
+/**
+ * Maps professionalScore to the 6 milestone color tiers:
+ * - < 3: Gray (Màu xám)
+ * - 3 - 9: Yellow (Màu vàng)
+ * - 10 - 29: Orange (Màu cam)
+ * - 30 - 99: Magenta-Purple (Màu tím)
+ * - 100 - 199: Deep Royal Blue (Màu xanh đậm)
+ * - 200+: Neon Cyan / Aqua (Màu xanh neon)
+ */
+export function getProfessionalScoreTheme(score: number): ProfessionalScoreTheme {
+  if (score >= 200) {
+    return {
+      tierLabel: 'Huyền thoại 200+',
+      badgeClass:
+        'bg-[#00F5D4]/22 border-[#00C9B1]/60 text-[#0B6B63] hover:bg-[#00F5D4]/32 shadow-[0_0_12px_rgba(0,245,212,0.32)]',
+      iconClass: 'text-[#00A896]',
+      cardClass:
+        'bg-[#00F5D4]/14 hover:bg-[#00F5D4]/22 border-[#00C9B1]/50 shadow-[0_0_14px_rgba(0,245,212,0.2)]',
+      cardIconWrapClass: 'bg-[#00F5D4]/30 text-[#0B6B63]',
+      cardTextAccentClass: 'text-[#0B6B63]',
+      heroBannerClass:
+        'bg-gradient-to-br from-[#00F5D4]/25 via-[#72EFDD]/15 to-surface-container/50 border-[#00C9B1]/50',
+      heroTierPillClass: 'bg-[#00F5D4]/35 text-[#075E54]',
+    };
+  }
+
+  if (score >= 100) {
+    return {
+      tierLabel: 'Chuyên gia 100+',
+      badgeClass:
+        'bg-[#0052FF]/14 border-[#0052FF]/40 text-[#1D4ED8] hover:bg-[#0052FF]/22',
+      iconClass: 'text-[#0052FF]',
+      cardClass: 'bg-[#0052FF]/8 hover:bg-[#0052FF]/14 border-[#0052FF]/30',
+      cardIconWrapClass: 'bg-[#0052FF]/18 text-[#1D4ED8]',
+      cardTextAccentClass: 'text-[#1D4ED8]',
+      heroBannerClass:
+        'bg-gradient-to-br from-[#0052FF]/16 via-blue-500/8 to-surface-container/50 border-[#0052FF]/35',
+      heroTierPillClass: 'bg-[#0052FF]/18 text-[#1E40AF]',
+    };
+  }
+
+  if (score >= 30) {
+    return {
+      tierLabel: 'Uy tín cao 30+',
+      badgeClass:
+        'bg-[#D946EF]/15 border-[#C026D3]/40 text-[#86198F] hover:bg-[#D946EF]/24',
+      iconClass: 'text-[#C026D3]',
+      cardClass: 'bg-[#D946EF]/9 hover:bg-[#D946EF]/15 border-[#C026D3]/30',
+      cardIconWrapClass: 'bg-[#D946EF]/20 text-[#A21CAF]',
+      cardTextAccentClass: 'text-[#86198F]',
+      heroBannerClass:
+        'bg-gradient-to-br from-[#D946EF]/18 via-purple-500/8 to-surface-container/50 border-[#C026D3]/35',
+      heroTierPillClass: 'bg-[#D946EF]/22 text-[#86198F]',
+    };
+  }
+
+  if (score >= 10) {
+    return {
+      tierLabel: 'Chuyên nghiệp 10+',
+      badgeClass:
+        'bg-[#FF6B00]/15 border-[#FF6B00]/42 text-[#C2410C] hover:bg-[#FF6B00]/24',
+      iconClass: 'text-[#FF6B00]',
+      cardClass: 'bg-[#FF6B00]/9 hover:bg-[#FF6B00]/15 border-[#FF6B00]/32',
+      cardIconWrapClass: 'bg-[#FF6B00]/20 text-[#EA580C]',
+      cardTextAccentClass: 'text-[#C2410C]',
+      heroBannerClass:
+        'bg-gradient-to-br from-[#FF6B00]/18 via-orange-500/8 to-surface-container/50 border-[#FF6B00]/35',
+      heroTierPillClass: 'bg-[#FF6B00]/22 text-[#9A3412]',
+    };
+  }
+
+  if (score >= 3) {
+    return {
+      tierLabel: 'Tích cực 3+',
+      badgeClass:
+        'bg-[#FACC15]/25 border-[#EAB308]/55 text-[#854D0E] hover:bg-[#FACC15]/35',
+      iconClass: 'text-[#CA8A04]',
+      cardClass: 'bg-[#FACC15]/14 hover:bg-[#FACC15]/22 border-[#EAB308]/40',
+      cardIconWrapClass: 'bg-[#FACC15]/30 text-[#A16207]',
+      cardTextAccentClass: 'text-[#854D0E]',
+      heroBannerClass:
+        'bg-gradient-to-br from-[#FACC15]/24 via-amber-400/10 to-surface-container/50 border-[#EAB308]/45',
+      heroTierPillClass: 'bg-[#FACC15]/35 text-[#854D0E]',
+    };
+  }
+
+  // Default: < 3 points -> Neutral Gray (Màu xám)
+  return {
+    tierLabel: 'Khởi đầu (<3)',
+    badgeClass:
+      'bg-neutral-500/12 border-neutral-400/40 text-neutral-600 hover:bg-neutral-500/18',
+    iconClass: 'text-neutral-500',
+    cardClass:
+      'bg-neutral-500/8 hover:bg-neutral-500/13 border-neutral-400/30',
+    cardIconWrapClass: 'bg-neutral-500/15 text-neutral-600',
+    cardTextAccentClass: 'text-neutral-600',
+    heroBannerClass:
+      'bg-gradient-to-br from-neutral-500/12 via-surface-container/60 to-surface-container/30 border-neutral-400/35',
+    heroTierPillClass: 'bg-neutral-500/15 text-neutral-700',
+  };
+}
+
 export interface DailyTaskItem {
   id: string;
   title: string;
@@ -36,7 +149,7 @@ export interface DailyTasksOverview {
   professionalScore: number;
   tier: {
     label: string;
-    code: 'WARNING' | 'STARTER' | 'ACTIVE' | 'TRUSTED' | 'EXPERT';
+    code: string;
   };
   dayKey: string;
   todayEarnedPoints: number;
@@ -117,7 +230,8 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
   if (!isOpen) return null;
 
   const score = overview?.professionalScore ?? 0;
-  const tierLabel = overview?.tier?.label || 'Thành viên mới';
+  const scoreTheme = getProfessionalScoreTheme(score);
+  const tierLabel = scoreTheme.tierLabel;
   const todayEarned = overview?.todayEarnedPoints ?? 0;
   const maxDaily = overview?.maxDailyPoints ?? 4;
 
@@ -146,9 +260,9 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
         {/* Header */}
         <div className="px-5 py-4 border-b border-border-subtle flex items-center justify-between bg-surface-card shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-full bg-amber-500/15 text-amber-700 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-full bg-emerald-500/15 text-emerald-700 flex items-center justify-center">
               <span className="material-symbols-outlined text-[20px]">
-                workspace_premium
+                military_tech
               </span>
             </div>
             <div>
@@ -174,7 +288,7 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-4">
           {/* Score Hero Banner */}
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-500/12 via-surface-parchment/80 to-surface-container/60 border border-amber-500/25 flex flex-col gap-2.5">
+          <div className={`p-4 rounded-2xl border flex flex-col gap-2.5 ${scoreTheme.heroBannerClass}`}>
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div>
                 <span className="text-xs font-medium text-ink-secondary">
@@ -182,9 +296,7 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
                 </span>
                 <div className="flex items-baseline gap-2 mt-0.5">
                   <span
-                    className={`font-headline-md text-2xl sm:text-3xl font-bold ${
-                      score < 0 ? 'text-rose-600' : 'text-ink-primary'
-                    }`}
+                    className={`font-headline-md text-2xl sm:text-3xl font-bold ${scoreTheme.cardTextAccentClass}`}
                   >
                     {score}
                   </span>
@@ -192,11 +304,7 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
                     điểm
                   </span>
                   <span
-                    className={`ml-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                      score < 0
-                        ? 'bg-rose-500/15 text-rose-700'
-                        : 'bg-amber-500/20 text-amber-800'
-                    }`}
+                    className={`ml-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${scoreTheme.heroTierPillClass}`}
                   >
                     {tierLabel}
                   </span>
@@ -211,8 +319,32 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
               </div>
             </div>
 
+            {/* Milestone Color Legend */}
+            <div className="flex items-center gap-1.5 flex-wrap pt-1">
+              {[
+                { label: '<3', dot: 'bg-neutral-400', active: score < 3 },
+                { label: '3+', dot: 'bg-[#FACC15]', active: score >= 3 && score < 10 },
+                { label: '10+', dot: 'bg-[#FF6B00]', active: score >= 10 && score < 30 },
+                { label: '30+', dot: 'bg-[#D946EF]', active: score >= 30 && score < 100 },
+                { label: '100+', dot: 'bg-[#0052FF]', active: score >= 100 && score < 200 },
+                { label: '200+', dot: 'bg-[#00F5D4]', active: score >= 200 },
+              ].map((m) => (
+                <span
+                  key={m.label}
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold border ${
+                    m.active
+                      ? 'bg-surface-card border-ink-primary/30 text-ink-primary shadow-2xs'
+                      : 'bg-surface-card/55 border-border-subtle text-ink-tertiary'
+                  }`}
+                >
+                  <span className={`w-2 h-2 rounded-full ${m.dot}`} />
+                  <span>{m.label}</span>
+                </span>
+              ))}
+            </div>
+
             <p className="text-xs text-ink-secondary leading-relaxed flex items-start gap-1.5 pt-1 border-t border-border-subtle/60">
-              <span className="material-symbols-outlined text-[15px] text-amber-700 shrink-0 mt-0.5">
+              <span className={`material-symbols-outlined text-[15px] shrink-0 mt-0.5 ${scoreTheme.iconClass}`}>
                 trending_up
               </span>
               <span>
