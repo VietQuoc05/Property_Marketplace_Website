@@ -269,9 +269,6 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
               <h2 className="font-headline-sm text-base sm:text-lg font-bold text-ink-primary leading-tight">
                 Nhiệm vụ trong ngày
               </h2>
-              <p className="text-xs text-ink-tertiary">
-                Làm mới mỗi ngày lúc 00:00 (GMT+7)
-              </p>
             </div>
           </div>
 
@@ -331,11 +328,10 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
               ].map((m) => (
                 <span
                   key={m.label}
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold border ${
-                    m.active
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold border ${m.active
                       ? 'bg-surface-card border-ink-primary/30 text-ink-primary shadow-2xs'
                       : 'bg-surface-card/55 border-border-subtle text-ink-tertiary'
-                  }`}
+                    }`}
                 >
                   <span className={`w-2 h-2 rounded-full ${m.dot}`} />
                   <span>{m.label}</span>
@@ -369,28 +365,26 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
                 const pct =
                   task.targetCount > 0
                     ? Math.min(
-                        100,
-                        Math.round((task.currentCount / task.targetCount) * 100),
-                      )
+                      100,
+                      Math.round((task.currentCount / task.targetCount) * 100),
+                    )
                     : 0;
 
                 return (
                   <div
                     key={task.id}
-                    className={`p-3.5 rounded-2xl border transition-all flex flex-col gap-2.5 ${
-                      task.completed
+                    className={`p-3.5 rounded-2xl border transition-all flex flex-col gap-2.5 ${task.completed
                         ? 'bg-emerald-500/8 border-emerald-500/25'
                         : 'bg-surface-container/40 border-border-subtle'
-                    }`}
+                      }`}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-start gap-2.5 min-w-0">
                         <div
-                          className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
-                            task.completed
+                          className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${task.completed
                               ? 'bg-emerald-500/20 text-emerald-700'
                               : 'bg-primary/10 text-primary'
-                          }`}
+                            }`}
                         >
                           <span className="material-symbols-outlined text-[18px]">
                             {task.completed
@@ -422,9 +416,8 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
                         <div className="flex-1 h-2 rounded-full bg-surface-container-high overflow-hidden">
                           <div
                             style={{ width: `${pct}%` }}
-                            className={`h-full rounded-full transition-all duration-300 ${
-                              task.completed ? 'bg-emerald-600' : 'bg-primary'
-                            }`}
+                            className={`h-full rounded-full transition-all duration-300 ${task.completed ? 'bg-emerald-600' : 'bg-primary'
+                              }`}
                           />
                         </div>
                         <span className="text-xs font-semibold text-ink-secondary shrink-0">
@@ -512,11 +505,10 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
                         </div>
                       </div>
                       <span
-                        className={`px-2 py-0.5 rounded-full font-bold shrink-0 ${
-                          isPositive
+                        className={`px-2 py-0.5 rounded-full font-bold shrink-0 ${isPositive
                             ? 'bg-emerald-500/15 text-emerald-700'
                             : 'bg-rose-500/15 text-rose-600'
-                        }`}
+                          }`}
                       >
                         {isPositive ? `+${log.pointsDelta}` : log.pointsDelta}{' '}
                         điểm
