@@ -465,7 +465,7 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
                 },
                 {
                   id: 'POSTING_BAN_72H',
-                  title: 'Bị khóa đăng tin / cộng đồng 72 giờ',
+                  title: 'Bị khóa tính năng đăng tin / cộng đồng 72 giờ',
                   pointsDelta: -5,
                 },
               ]).map((p) => (
