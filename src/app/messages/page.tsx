@@ -604,6 +604,10 @@ function MessagesContent() {
 
   useEffect(() => {
     if (!selectedConv) return;
+    // Do not clear pending attachments while actively transitioning to targetUserId from URL
+    if (targetUserId && selectedConv.otherUser?.userId !== targetUserId) {
+      return;
+    }
     if (pendingListing?.ownerId) {
       if (selectedConv.type !== 'DIRECT' || selectedConv.otherUser?.userId !== pendingListing.ownerId) {
         clearPendingAttachments();
@@ -614,7 +618,7 @@ function MessagesContent() {
         clearPendingAttachments();
       }
     }
-  }, [selectedConv, pendingListing?.ownerId, pendingForumPost?.ownerId]);
+  }, [selectedConv, pendingListing?.ownerId, pendingForumPost?.ownerId, targetUserId]);
 
   // Clean up object URLs on unmount
   useEffect(() => {

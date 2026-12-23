@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { ProfileSkeleton } from '@/components/ui/Skeleton';
 import { openAuthModal } from '@/lib/auth-modal';
+import { DailyQuestsModal, DailyTasksOverview } from '@/components/DailyQuestsModal';
 
 interface UserProfile {
   id?: string;
@@ -16,6 +17,7 @@ interface UserProfile {
   email?: string | null;
   hidePhone?: boolean;
   hideEmail?: boolean;
+  professionalScore?: number;
   avatarUrl?: string | null;
   bio?: string | null;
   cityId?: string | null;
@@ -85,6 +87,11 @@ export default function ProfilePage() {
   const [privacyError, setPrivacyError] = useState('');
   const [isSavingPrivacy, setIsSavingPrivacy] = useState(false);
 
+  // Gamification Daily Quests modal state
+  const [showQuestsModal, setShowQuestsModal] = useState(false);
+  const [questsOverview, setQuestsOverview] =
+    useState<DailyTasksOverview | null>(null);
+
   const router = useRouter();
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -114,7 +121,7 @@ export default function ProfilePage() {
         setBioInput(userData.bio || '');
         setCityInputId(userData.cityId || '');
 
-        // 2. Fetch Name Change Eligibility (/users/me/name-change-eligibility)
+        // 2. Fetch Name Change Eligibility & Daily Gamification Tasks
         fetch(`${apiUrl}/users/me/name-change-eligibility`, {
           headers: { Authorization: `Bearer ${token}` },
         })
@@ -122,6 +129,22 @@ export default function ProfilePage() {
           .then((eligData) => {
             if (eligData && typeof eligData.canChange === 'boolean') {
               setNameEligibility(eligData);
+            }
+          })
+          .catch(() => {});
+
+        fetch(`${apiUrl}/gamification/me/daily-tasks`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((tasksData: DailyTasksOverview | null) => {
+            if (tasksData && typeof tasksData.professionalScore === 'number') {
+              setQuestsOverview(tasksData);
+              setUser((prev) =>
+                prev
+                  ? { ...prev, professionalScore: tasksData.professionalScore }
+                  : prev,
+              );
             }
           })
           .catch(() => {});
@@ -548,6 +571,25 @@ export default function ProfilePage() {
                     >
                       <span className="material-symbols-outlined text-[16px]">edit</span>
                     </button>
+
+                    {/* Professional Score Badge */}
+                    <button
+                      type="button"
+                      onClick={() => setShowQuestsModal(true)}
+                      title="Xem điểm chuyên nghiệp và nhiệm vụ trong ngày"
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-bold transition-all cursor-pointer hover:shadow-xs active:scale-95 ${
+                        (user?.professionalScore ?? 0) < 0
+                          ? 'bg-rose-500/12 border-rose-500/30 text-rose-700'
+                          : 'bg-amber-500/15 border-amber-500/35 text-amber-800 hover:bg-amber-500/22'
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-[15px] leading-none shrink-0">
+                        workspace_premium
+                      </span>
+                      <span>
+                        {user?.professionalScore ?? 0} Điểm chuyên nghiệp
+                      </span>
+                    </button>
                   </div>
 
                   <div className="flex items-center gap-4 sm:gap-6 flex-wrap mt-2 text-ink-secondary text-sm">
@@ -582,10 +624,25 @@ export default function ProfilePage() {
                 </div>
               </div>
 
-              {/* Quick actions: Chỉnh sửa thông tin & Cài đặt tài khoản */}
+              {/* Quick actions: Nhiệm vụ, Chỉnh sửa thông tin & Cài đặt tài khoản */}
               <div className="flex items-center gap-2.5 shrink-0 w-full sm:w-auto">
                 {!isEditingInfo ? (
-                  <div className="grid grid-cols-1 min-[340px]:grid-cols-2 gap-2 sm:gap-2.5 w-full sm:w-auto">
+                  <div className="grid grid-cols-1 min-[340px]:grid-cols-2 lg:flex items-center gap-2 sm:gap-2.5 w-full sm:w-auto">
+                    <button
+                      type="button"
+                      onClick={() => setShowQuestsModal(true)}
+                      className="col-span-full lg:col-span-1 min-w-0 h-10 sm:h-11 px-3.5 sm:px-4.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-900 font-label-md text-[11.5px] min-[380px]:text-[12.5px] sm:text-label-md whitespace-nowrap shadow-xs flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer active:scale-95"
+                    >
+                      <span className="material-symbols-outlined text-[16px] sm:text-[18px] leading-none shrink-0 text-amber-700">
+                        military_tech
+                      </span>
+                      <span className="font-semibold truncate">Nhiệm vụ</span>
+                      {questsOverview && (
+                        <span className="px-1.5 py-0.5 rounded-full bg-amber-600/15 text-amber-900 text-[10.5px] font-bold leading-none">
+                          +{questsOverview.todayEarnedPoints}/{questsOverview.maxDailyPoints}
+                        </span>
+                      )}
+                    </button>
                     <button
                       type="button"
                       onClick={handleStartEditInfo}
@@ -667,6 +724,31 @@ export default function ProfilePage() {
 
               {/* Stats / Info Summary */}
               <div className="lg:col-span-4 flex flex-col justify-between gap-3">
+                {/* Điểm chuyên nghiệp & Nhiệm vụ */}
+                <button
+                  type="button"
+                  onClick={() => setShowQuestsModal(true)}
+                  className="bg-amber-500/8 hover:bg-amber-500/14 p-3.5 sm:p-4 rounded-xl border border-amber-500/25 flex items-center justify-between transition-all group cursor-pointer text-left"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-amber-500/20 text-amber-700 flex items-center justify-center shrink-0">
+                      <span className="material-symbols-outlined text-[20px]">workspace_premium</span>
+                    </div>
+                    <div>
+                      <div className="text-[11px] text-ink-tertiary font-medium">Điểm chuyên nghiệp</div>
+                      <div className="font-bold text-base text-ink-primary group-hover:text-amber-800 transition-colors">
+                        {user?.professionalScore ?? 0} điểm
+                      </div>
+                    </div>
+                  </div>
+                  <span className="text-xs font-semibold text-amber-800 flex items-center gap-0.5">
+                    <span>Nhiệm vụ</span>
+                    <span className="material-symbols-outlined text-[18px] group-hover:translate-x-0.5 transition-transform">
+                      chevron_right
+                    </span>
+                  </span>
+                </button>
+
                 {/* Khu vực sinh sống */}
                 <div className="bg-surface-container/40 p-3.5 sm:p-4 rounded-xl border border-border-subtle/60 flex items-center justify-between">
                   <div className="flex items-center gap-3 w-full">
@@ -1136,6 +1218,19 @@ export default function ProfilePage() {
           </div>
         </div>
       )}
+
+      {/* Daily Gamification Quests Modal */}
+      <DailyQuestsModal
+        isOpen={showQuestsModal}
+        onClose={() => setShowQuestsModal(false)}
+        initialOverview={questsOverview}
+        onOverviewLoaded={(data) => {
+          setQuestsOverview(data);
+          setUser((prev) =>
+            prev ? { ...prev, professionalScore: data.professionalScore } : prev,
+          );
+        }}
+      />
     </div>
   );
 }

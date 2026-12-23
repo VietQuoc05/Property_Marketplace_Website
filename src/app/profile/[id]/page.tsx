@@ -14,6 +14,7 @@ interface UserProfile {
   email?: string | null;
   hidePhone?: boolean;
   hideEmail?: boolean;
+  professionalScore?: number;
   avatarUrl?: string | null;
   bio?: string | null;
   cityId?: string | null;
@@ -238,6 +239,20 @@ export default function UserProfilePage() {
                   <h2 className="font-headline-sm text-headline-sm text-ink-primary font-bold text-xl sm:text-2xl truncate">
                     {profileUser.fullName || 'Người dùng Homers'}
                   </h2>
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-bold ${
+                      (profileUser.professionalScore ?? 0) < 0
+                        ? 'bg-rose-500/12 border-rose-500/30 text-rose-700'
+                        : 'bg-amber-500/15 border-amber-500/35 text-amber-800'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[15px] leading-none shrink-0">
+                      workspace_premium
+                    </span>
+                    <span>
+                      {profileUser.professionalScore ?? 0} Điểm chuyên nghiệp
+                    </span>
+                  </span>
                 </div>
 
                 <div className="flex items-center gap-4 sm:gap-6 flex-wrap mt-2 text-ink-secondary text-sm">
@@ -288,6 +303,20 @@ export default function UserProfilePage() {
 
             {/* Stats / Info Summary */}
             <div className="lg:col-span-4 flex flex-col justify-between gap-3">
+              <div className="bg-amber-500/8 p-3.5 sm:p-4 rounded-xl border border-amber-500/25 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-amber-500/20 text-amber-700 flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-[20px]">workspace_premium</span>
+                  </div>
+                  <div>
+                    <div className="text-[11px] text-ink-tertiary font-medium">Điểm chuyên nghiệp</div>
+                    <div className="font-bold text-base text-ink-primary">
+                      {profileUser.professionalScore ?? 0} điểm
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               <div className="bg-surface-container/40 p-3.5 sm:p-4 rounded-xl border border-border-subtle/60 flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-accent-warm/10 text-accent-warm flex items-center justify-center shrink-0">
