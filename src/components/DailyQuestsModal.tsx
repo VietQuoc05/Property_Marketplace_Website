@@ -329,8 +329,8 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
                 <span
                   key={m.label}
                   className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold border ${m.active
-                      ? 'bg-surface-card border-ink-primary/30 text-ink-primary shadow-2xs'
-                      : 'bg-surface-card/55 border-border-subtle text-ink-tertiary'
+                    ? 'bg-surface-card border-ink-primary/30 text-ink-primary shadow-2xs'
+                    : 'bg-surface-card/55 border-border-subtle text-ink-tertiary'
                     }`}
                 >
                   <span className={`w-2 h-2 rounded-full ${m.dot}`} />
@@ -374,16 +374,16 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
                   <div
                     key={task.id}
                     className={`p-3.5 rounded-2xl border transition-all flex flex-col gap-2.5 ${task.completed
-                        ? 'bg-emerald-500/8 border-emerald-500/25'
-                        : 'bg-surface-container/40 border-border-subtle'
+                      ? 'bg-emerald-500/8 border-emerald-500/25'
+                      : 'bg-surface-container/40 border-border-subtle'
                       }`}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-start gap-2.5 min-w-0">
                         <div
                           className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${task.completed
-                              ? 'bg-emerald-500/20 text-emerald-700'
-                              : 'bg-primary/10 text-primary'
+                            ? 'bg-emerald-500/20 text-emerald-700'
+                            : 'bg-primary/10 text-primary'
                             }`}
                         >
                           <span className="material-symbols-outlined text-[18px]">
@@ -465,7 +465,7 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
                 },
                 {
                   id: 'POSTING_BAN_72H',
-                  title: 'Bị khóa đăng tin / cộng đồng 72 giờ (vi phạm từ 3 lần trong 72h)',
+                  title: 'Bị khóa đăng tin / cộng đồng 72 giờ',
                   pointsDelta: -5,
                 },
               ]).map((p) => (
@@ -506,8 +506,8 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
                       </div>
                       <span
                         className={`px-2 py-0.5 rounded-full font-bold shrink-0 ${isPositive
-                            ? 'bg-emerald-500/15 text-emerald-700'
-                            : 'bg-rose-500/15 text-rose-600'
+                          ? 'bg-emerald-500/15 text-emerald-700'
+                          : 'bg-rose-500/15 text-rose-600'
                           }`}
                       >
                         {isPositive ? `+${log.pointsDelta}` : log.pointsDelta}{' '}
