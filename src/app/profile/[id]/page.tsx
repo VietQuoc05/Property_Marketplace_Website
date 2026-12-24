@@ -250,7 +250,7 @@ export default function UserProfilePage() {
                       workspace_premium
                     </span>
                     <span>
-                      {profileScore} Điểm chuyên nghiệp
+                      {profileScoreTheme.tierLabel}
                     </span>
                   </span>
                 </div>
@@ -309,9 +309,9 @@ export default function UserProfilePage() {
                     <span className="material-symbols-outlined text-[20px]">workspace_premium</span>
                   </div>
                   <div>
-                    <div className="text-[11px] text-ink-tertiary font-medium">Điểm chuyên nghiệp</div>
+                    <div className="text-[11px] text-ink-tertiary font-medium">Danh hiệu</div>
                     <div className={`font-bold text-base ${profileScoreTheme.cardTextAccentClass}`}>
-                      {profileScore} điểm
+                      {profileScoreTheme.tierLabel}
                     </div>
                   </div>
                 </div>
