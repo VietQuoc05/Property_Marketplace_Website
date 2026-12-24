@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 export interface ProfessionalScoreTheme {
+  tierId: 'GRAY' | 'YELLOW' | 'ORANGE' | 'PURPLE' | 'DEEP_BLUE' | 'NEON_CYAN';
   tierLabel: string;
   badgeClass: string;
   iconClass: string;
@@ -14,19 +15,87 @@ export interface ProfessionalScoreTheme {
   heroTierPillClass: string;
 }
 
+export interface MilestoneTierInfo {
+  id: ProfessionalScoreTheme['tierId'];
+  rangeLabel: string;
+  title: string;
+  minScore: number | null;
+  sampleScore: number;
+  dotClass: string;
+  requirementText: string;
+}
+
+export const MILESTONE_TIERS: MilestoneTierInfo[] = [
+  {
+    id: 'GRAY',
+    rangeLabel: '<5',
+    title: 'Khởi đầu',
+    minScore: null,
+    sampleScore: 0,
+    dotClass: 'bg-neutral-400',
+    requirementText: 'Dưới 5 điểm chuyên nghiệp',
+  },
+  {
+    id: 'YELLOW',
+    rangeLabel: '5+',
+    title: 'Tích cực',
+    minScore: 5,
+    sampleScore: 5,
+    dotClass: 'bg-[#FACC15]',
+    requirementText: 'Từ 5 đến 19 điểm chuyên nghiệp',
+  },
+  {
+    id: 'ORANGE',
+    rangeLabel: '20+',
+    title: 'Chuyên nghiệp',
+    minScore: 20,
+    sampleScore: 20,
+    dotClass: 'bg-[#FF6B00]',
+    requirementText: 'Từ 20 đến 49 điểm chuyên nghiệp',
+  },
+  {
+    id: 'PURPLE',
+    rangeLabel: '50+',
+    title: 'Uy tín',
+    minScore: 50,
+    sampleScore: 50,
+    dotClass: 'bg-[#D946EF]',
+    requirementText: 'Từ 50 đến 99 điểm chuyên nghiệp',
+  },
+  {
+    id: 'DEEP_BLUE',
+    rangeLabel: '100+',
+    title: 'Chuyên gia',
+    minScore: 100,
+    sampleScore: 100,
+    dotClass: 'bg-[#0052FF]',
+    requirementText: 'Từ 100 đến 299 điểm chuyên nghiệp',
+  },
+  {
+    id: 'NEON_CYAN',
+    rangeLabel: '300+',
+    title: 'Huyền thoại',
+    minScore: 300,
+    sampleScore: 300,
+    dotClass: 'bg-[#00F5D4]',
+    requirementText: 'Từ 300 điểm chuyên nghiệp trở lên',
+  },
+];
+
 /**
  * Maps professionalScore to the 6 milestone color tiers:
- * - < 3: Gray (Màu xám)
- * - 3 - 9: Yellow (Màu vàng)
- * - 10 - 29: Orange (Màu cam)
- * - 30 - 99: Magenta-Purple (Màu tím)
- * - 100 - 199: Deep Royal Blue (Màu xanh đậm)
- * - 200+: Neon Cyan / Aqua (Màu xanh neon)
+ * - < 5: Khởi đầu (Màu xám)
+ * - 5 - 19: Tích cực (Màu vàng)
+ * - 20 - 49: Chuyên nghiệp (Màu cam)
+ * - 50 - 99: Uy tín (Màu tím)
+ * - 100 - 299: Chuyên gia (Màu xanh đậm)
+ * - 300+: Huyền thoại (Màu xanh neon)
  */
 export function getProfessionalScoreTheme(score: number): ProfessionalScoreTheme {
-  if (score >= 200) {
+  if (score >= 300) {
     return {
-      tierLabel: 'Huyền thoại 200+',
+      tierId: 'NEON_CYAN',
+      tierLabel: 'Huyền thoại',
       badgeClass:
         'bg-[#00F5D4]/22 border-[#00C9B1]/60 text-[#0B6B63] hover:bg-[#00F5D4]/32 shadow-[0_0_12px_rgba(0,245,212,0.32)]',
       iconClass: 'text-[#00A896]',
@@ -42,7 +111,8 @@ export function getProfessionalScoreTheme(score: number): ProfessionalScoreTheme
 
   if (score >= 100) {
     return {
-      tierLabel: 'Chuyên gia 100+',
+      tierId: 'DEEP_BLUE',
+      tierLabel: 'Chuyên gia',
       badgeClass:
         'bg-[#0052FF]/14 border-[#0052FF]/40 text-[#1D4ED8] hover:bg-[#0052FF]/22',
       iconClass: 'text-[#0052FF]',
@@ -55,9 +125,10 @@ export function getProfessionalScoreTheme(score: number): ProfessionalScoreTheme
     };
   }
 
-  if (score >= 30) {
+  if (score >= 50) {
     return {
-      tierLabel: 'Uy tín cao 30+',
+      tierId: 'PURPLE',
+      tierLabel: 'Uy tín',
       badgeClass:
         'bg-[#D946EF]/15 border-[#C026D3]/40 text-[#86198F] hover:bg-[#D946EF]/24',
       iconClass: 'text-[#C026D3]',
@@ -70,9 +141,10 @@ export function getProfessionalScoreTheme(score: number): ProfessionalScoreTheme
     };
   }
 
-  if (score >= 10) {
+  if (score >= 20) {
     return {
-      tierLabel: 'Chuyên nghiệp 10+',
+      tierId: 'ORANGE',
+      tierLabel: 'Chuyên nghiệp',
       badgeClass:
         'bg-[#FF6B00]/15 border-[#FF6B00]/42 text-[#C2410C] hover:bg-[#FF6B00]/24',
       iconClass: 'text-[#FF6B00]',
@@ -85,9 +157,10 @@ export function getProfessionalScoreTheme(score: number): ProfessionalScoreTheme
     };
   }
 
-  if (score >= 3) {
+  if (score >= 5) {
     return {
-      tierLabel: 'Tích cực 3+',
+      tierId: 'YELLOW',
+      tierLabel: 'Tích cực',
       badgeClass:
         'bg-[#FACC15]/25 border-[#EAB308]/55 text-[#854D0E] hover:bg-[#FACC15]/35',
       iconClass: 'text-[#CA8A04]',
@@ -100,9 +173,10 @@ export function getProfessionalScoreTheme(score: number): ProfessionalScoreTheme
     };
   }
 
-  // Default: < 3 points -> Neutral Gray (Màu xám)
+  // Default: < 5 points -> Khởi đầu (Màu xám)
   return {
-    tierLabel: 'Khởi đầu (<3)',
+    tierId: 'GRAY',
+    tierLabel: 'Khởi đầu',
     badgeClass:
       'bg-neutral-500/12 border-neutral-400/40 text-neutral-600 hover:bg-neutral-500/18',
     iconClass: 'text-neutral-500',
@@ -156,7 +230,7 @@ export interface DailyTasksOverview {
   maxDailyPoints: number;
   tasks: DailyTaskItem[];
   penalties: PenaltyRuleItem[];
-  recentLogs: ScoreLogItem[];
+  recentLogs?: ScoreLogItem[];
 }
 
 interface DailyQuestsModalProps {
@@ -179,6 +253,8 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
     initialOverview || null,
   );
   const [loading, setLoading] = useState(false);
+  const [inspectedTierId, setInspectedTierId] =
+    useState<ProfessionalScoreTheme['tierId'] | null>(null);
 
   useEffect(() => {
     if (initialOverview) {
@@ -187,7 +263,10 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
   }, [initialOverview]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      setInspectedTierId(null);
+      return;
+    }
 
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -233,18 +312,19 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
   const scoreTheme = getProfessionalScoreTheme(score);
   const tierLabel = scoreTheme.tierLabel;
   const todayEarned = overview?.todayEarnedPoints ?? 0;
-  const maxDaily = overview?.maxDailyPoints ?? 4;
+  const maxDaily = overview?.maxDailyPoints ?? 5;
 
-  const formatLogTime = (iso: string) => {
-    if (!iso) return '';
-    const d = new Date(iso);
-    return d.toLocaleString('vi-VN', {
-      hour: '2-digit',
-      minute: '2-digit',
-      day: '2-digit',
-      month: '2-digit',
-    });
-  };
+  const activeInspectId = inspectedTierId || scoreTheme.tierId;
+  const inspectedMilestone =
+    MILESTONE_TIERS.find((m) => m.id === activeInspectId) || MILESTONE_TIERS[0];
+  const inspectedTheme = getProfessionalScoreTheme(
+    inspectedMilestone.sampleScore,
+  );
+  const isCurrentTier = inspectedMilestone.id === scoreTheme.tierId;
+  const pointsNeeded =
+    inspectedMilestone.minScore != null
+      ? Math.max(0, inspectedMilestone.minScore - score)
+      : 0;
 
   return (
     <div
@@ -269,6 +349,9 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
               <h2 className="font-headline-sm text-base sm:text-lg font-bold text-ink-primary leading-tight">
                 Nhiệm vụ trong ngày
               </h2>
+              <p className="text-xs text-ink-tertiary">
+                Làm mới mỗi ngày lúc 00:00 (GMT+7)
+              </p>
             </div>
           </div>
 
@@ -285,7 +368,9 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-4">
           {/* Score Hero Banner */}
-          <div className={`p-4 rounded-2xl border flex flex-col gap-2.5 ${scoreTheme.heroBannerClass}`}>
+          <div
+            className={`p-4 rounded-2xl border flex flex-col gap-2.5 ${scoreTheme.heroBannerClass}`}
+          >
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div>
                 <span className="text-xs font-medium text-ink-secondary">
@@ -316,47 +401,89 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
               </div>
             </div>
 
-            {/* Milestone Color Legend */}
-            <div className="flex items-center gap-1.5 flex-wrap pt-1">
-              {[
-                { label: '<3', dot: 'bg-neutral-400', active: score < 3 },
-                { label: '3+', dot: 'bg-[#FACC15]', active: score >= 3 && score < 10 },
-                { label: '10+', dot: 'bg-[#FF6B00]', active: score >= 10 && score < 30 },
-                { label: '30+', dot: 'bg-[#D946EF]', active: score >= 30 && score < 100 },
-                { label: '100+', dot: 'bg-[#0052FF]', active: score >= 100 && score < 200 },
-                { label: '200+', dot: 'bg-[#00F5D4]', active: score >= 200 },
-              ].map((m) => (
+            {/* Interactive Milestone Explorer (click any milestone to view higher/lower tiers) */}
+            <div className="flex flex-col gap-2 pt-1">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {MILESTONE_TIERS.map((m) => {
+                  const isUserCurrent = m.id === scoreTheme.tierId;
+                  const isSelected = m.id === activeInspectId;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setInspectedTierId(m.id)}
+                      title={`Xem mốc ${m.title} (${m.rangeLabel})`}
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border transition-all cursor-pointer ${
+                        isSelected
+                          ? 'bg-surface-card border-ink-primary/45 text-ink-primary shadow-xs ring-1 ring-ink-primary/15'
+                          : isUserCurrent
+                            ? 'bg-surface-card/90 border-ink-primary/25 text-ink-primary'
+                            : 'bg-surface-card/55 hover:bg-surface-card/85 border-border-subtle text-ink-secondary'
+                      }`}
+                    >
+                      <span className={`w-2 h-2 rounded-full ${m.dotClass}`} />
+                      <span>{m.rangeLabel}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Preview Box for Selected Milestone */}
+              <div className="px-3 py-2 rounded-xl bg-surface-card/85 border border-border-subtle/80 flex items-center justify-between gap-2 flex-wrap text-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-bold shrink-0 ${inspectedTheme.badgeClass}`}
+                  >
+                    <span
+                      className={`material-symbols-outlined text-[13px] leading-none ${inspectedTheme.iconClass}`}
+                    >
+                      workspace_premium
+                    </span>
+                    <span>{inspectedMilestone.title}</span>
+                  </span>
+                  <span className="text-ink-secondary text-[11.5px] truncate">
+                    {inspectedMilestone.requirementText}
+                  </span>
+                </div>
+
                 <span
-                  key={m.label}
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold border ${m.active
-                    ? 'bg-surface-card border-ink-primary/30 text-ink-primary shadow-2xs'
-                    : 'bg-surface-card/55 border-border-subtle text-ink-tertiary'
-                    }`}
+                  className={`text-[11px] font-semibold shrink-0 ${
+                    isCurrentTier
+                      ? 'text-emerald-700'
+                      : pointsNeeded > 0
+                        ? 'text-ink-tertiary'
+                        : 'text-emerald-700'
+                  }`}
                 >
-                  <span className={`w-2 h-2 rounded-full ${m.dot}`} />
-                  <span>{m.label}</span>
+                  {isCurrentTier
+                    ? 'Mốc hiện tại ✓'
+                    : pointsNeeded > 0
+                      ? `Cần thêm ${pointsNeeded} điểm`
+                      : 'Đã đạt ✓'}
                 </span>
-              ))}
+              </div>
             </div>
 
             <p className="text-xs text-ink-secondary leading-relaxed flex items-start gap-1.5 pt-1 border-t border-border-subtle/60">
-              <span className={`material-symbols-outlined text-[15px] shrink-0 mt-0.5 ${scoreTheme.iconClass}`}>
+              <span
+                className={`material-symbols-outlined text-[15px] shrink-0 mt-0.5 ${scoreTheme.iconClass}`}
+              >
                 trending_up
               </span>
               <span>
-                Điểm chuyên nghiệp càng cao sẽ trực tiếp cộng thêm vào điểm tương tác (<strong>interaction score</strong>), giúp các tin đăng của bạn được ưu tiên hiển thị cao hơn trên bảng tin.
+                Điểm chuyên nghiệp càng cao giúp tăng <strong>interaction score</strong> và ưu tiên hiển thị tin đăng của bạn trên bảng tin.
               </span>
             </p>
           </div>
 
-          {/* Daily Tasks List */}
-          <div className="flex flex-col gap-2.5">
+          {/* Daily Tasks List (Compact) */}
+          <div className="flex flex-col gap-2">
             <h3 className="text-xs font-bold uppercase tracking-wider text-ink-secondary px-0.5">
               Danh sách nhiệm vụ hôm nay
             </h3>
 
             {loading && !overview ? (
-              <div className="py-10 flex flex-col items-center justify-center gap-2 text-ink-tertiary text-xs">
+              <div className="py-8 flex flex-col items-center justify-center gap-2 text-ink-tertiary text-xs">
                 <div className="w-6 h-6 rounded-full border-2 border-primary border-t-transparent animate-spin" />
                 <span>Đang tải nhiệm vụ...</span>
               </div>
@@ -365,59 +492,68 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
                 const pct =
                   task.targetCount > 0
                     ? Math.min(
-                      100,
-                      Math.round((task.currentCount / task.targetCount) * 100),
-                    )
+                        100,
+                        Math.round(
+                          (task.currentCount / task.targetCount) * 100,
+                        ),
+                      )
                     : 0;
+
+                const taskIcon = task.completed
+                  ? 'check_circle'
+                  : task.id === 'DAILY_POST'
+                    ? 'post_add'
+                    : task.id === 'FORUM_POST_REPLY'
+                      ? 'forum'
+                      : 'mark_chat_read';
 
                 return (
                   <div
                     key={task.id}
-                    className={`p-3.5 rounded-2xl border transition-all flex flex-col gap-2.5 ${task.completed
-                      ? 'bg-emerald-500/8 border-emerald-500/25'
-                      : 'bg-surface-container/40 border-border-subtle'
-                      }`}
+                    className={`p-3 rounded-2xl border transition-all flex flex-col gap-2 ${
+                      task.completed
+                        ? 'bg-emerald-500/8 border-emerald-500/25'
+                        : 'bg-surface-container/40 border-border-subtle'
+                    }`}
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-start gap-2.5 min-w-0">
-                        <div
-                          className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${task.completed
+                    <div className="flex items-start gap-2.5">
+                      <div
+                        className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
+                          task.completed
                             ? 'bg-emerald-500/20 text-emerald-700'
                             : 'bg-primary/10 text-primary'
-                            }`}
-                        >
-                          <span className="material-symbols-outlined text-[18px]">
-                            {task.completed
-                              ? 'check_circle'
-                              : task.id === 'DAILY_POST'
-                                ? 'post_add'
-                                : 'mark_chat_read'}
+                        }`}
+                      >
+                        <span className="material-symbols-outlined text-[18px]">
+                          {taskIcon}
+                        </span>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-semibold text-[13.5px] text-ink-primary">
+                            {task.title}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 text-[11px] font-bold">
+                            +{task.rewardPerStep} điểm
                           </span>
                         </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-semibold text-sm text-ink-primary">
-                              {task.title}
-                            </span>
-                            <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 text-[11px] font-bold">
-                              +{task.rewardPerStep} điểm / lượt
-                            </span>
-                          </div>
-                          <p className="text-xs text-ink-secondary mt-1 leading-relaxed">
+                        {task.description && (
+                          <p className="text-[11.5px] text-ink-secondary mt-0.5 leading-snug">
                             {task.description}
                           </p>
-                        </div>
+                        )}
                       </div>
                     </div>
 
                     {/* Progress bar + Action */}
-                    <div className="flex items-center justify-between gap-3 pt-0.5">
+                    <div className="flex items-center justify-between gap-3">
                       <div className="flex-1 flex items-center gap-2.5">
                         <div className="flex-1 h-2 rounded-full bg-surface-container-high overflow-hidden">
                           <div
                             style={{ width: `${pct}%` }}
-                            className={`h-full rounded-full transition-all duration-300 ${task.completed ? 'bg-emerald-600' : 'bg-primary'
-                              }`}
+                            className={`h-full rounded-full transition-all duration-300 ${
+                              task.completed ? 'bg-emerald-600' : 'bg-primary'
+                            }`}
                           />
                         </div>
                         <span className="text-xs font-semibold text-ink-secondary shrink-0">
@@ -481,44 +617,6 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
               ))}
             </ul>
           </div>
-
-          {/* Recent Score History */}
-          {overview?.recentLogs && overview.recentLogs.length > 0 && (
-            <div className="flex flex-col gap-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-ink-secondary px-0.5">
-                Lịch sử điểm gần đây
-              </h3>
-              <div className="rounded-2xl border border-border-subtle divide-y divide-border-subtle/60 overflow-hidden bg-surface-container/25">
-                {overview.recentLogs.slice(0, 6).map((log) => {
-                  const isPositive = log.pointsDelta > 0;
-                  return (
-                    <div
-                      key={log.id}
-                      className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs"
-                    >
-                      <div className="min-w-0">
-                        <div className="font-medium text-ink-primary truncate">
-                          {log.reason}
-                        </div>
-                        <div className="text-[11px] text-ink-tertiary">
-                          {formatLogTime(log.createdAt)}
-                        </div>
-                      </div>
-                      <span
-                        className={`px-2 py-0.5 rounded-full font-bold shrink-0 ${isPositive
-                          ? 'bg-emerald-500/15 text-emerald-700'
-                          : 'bg-rose-500/15 text-rose-600'
-                          }`}
-                      >
-                        {isPositive ? `+${log.pointsDelta}` : log.pointsDelta}{' '}
-                        điểm
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
         </div>
       </div>
     </div>
