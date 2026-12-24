@@ -349,9 +349,6 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
               <h2 className="font-headline-sm text-base sm:text-lg font-bold text-ink-primary leading-tight">
                 Nhiệm vụ trong ngày
               </h2>
-              <p className="text-xs text-ink-tertiary">
-                Làm mới mỗi ngày lúc 00:00 (GMT+7)
-              </p>
             </div>
           </div>
 
@@ -396,7 +393,7 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
               <div className="px-3 py-1.5 rounded-xl bg-surface-card/90 border border-border-subtle text-right">
                 <div className="text-[11px] text-ink-tertiary">Nhận hôm nay</div>
                 <div className="text-sm font-bold text-emerald-700">
-                  +{todayEarned} / +{maxDaily} điểm
+                  {todayEarned} / {maxDaily} điểm
                 </div>
               </div>
             </div>
@@ -413,13 +410,12 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
                       type="button"
                       onClick={() => setInspectedTierId(m.id)}
                       title={`Xem mốc ${m.title} (${m.rangeLabel})`}
-                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border transition-all cursor-pointer ${
-                        isSelected
-                          ? 'bg-surface-card border-ink-primary/45 text-ink-primary shadow-xs ring-1 ring-ink-primary/15'
-                          : isUserCurrent
-                            ? 'bg-surface-card/90 border-ink-primary/25 text-ink-primary'
-                            : 'bg-surface-card/55 hover:bg-surface-card/85 border-border-subtle text-ink-secondary'
-                      }`}
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border transition-all cursor-pointer ${isSelected
+                        ? 'bg-surface-card border-ink-primary/45 text-ink-primary shadow-xs ring-1 ring-ink-primary/15'
+                        : isUserCurrent
+                          ? 'bg-surface-card/90 border-ink-primary/25 text-ink-primary'
+                          : 'bg-surface-card/55 hover:bg-surface-card/85 border-border-subtle text-ink-secondary'
+                        }`}
                     >
                       <span className={`w-2 h-2 rounded-full ${m.dotClass}`} />
                       <span>{m.rangeLabel}</span>
@@ -447,13 +443,12 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
                 </div>
 
                 <span
-                  className={`text-[11px] font-semibold shrink-0 ${
-                    isCurrentTier
-                      ? 'text-emerald-700'
-                      : pointsNeeded > 0
-                        ? 'text-ink-tertiary'
-                        : 'text-emerald-700'
-                  }`}
+                  className={`text-[11px] font-semibold shrink-0 ${isCurrentTier
+                    ? 'text-emerald-700'
+                    : pointsNeeded > 0
+                      ? 'text-ink-tertiary'
+                      : 'text-emerald-700'
+                    }`}
                 >
                   {isCurrentTier
                     ? 'Mốc hiện tại ✓'
@@ -471,7 +466,7 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
                 trending_up
               </span>
               <span>
-                Điểm chuyên nghiệp càng cao giúp tăng <strong>interaction score</strong> và ưu tiên hiển thị tin đăng của bạn trên bảng tin.
+                Điểm chuyên nghiệp càng cao giúp tăng tương tác cho các tin đăng của bạn.
               </span>
             </p>
           </div>
@@ -492,11 +487,11 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
                 const pct =
                   task.targetCount > 0
                     ? Math.min(
-                        100,
-                        Math.round(
-                          (task.currentCount / task.targetCount) * 100,
-                        ),
-                      )
+                      100,
+                      Math.round(
+                        (task.currentCount / task.targetCount) * 100,
+                      ),
+                    )
                     : 0;
 
                 const taskIcon = task.completed
@@ -510,19 +505,17 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
                 return (
                   <div
                     key={task.id}
-                    className={`p-3 rounded-2xl border transition-all flex flex-col gap-2 ${
-                      task.completed
-                        ? 'bg-emerald-500/8 border-emerald-500/25'
-                        : 'bg-surface-container/40 border-border-subtle'
-                    }`}
+                    className={`p-3 rounded-2xl border transition-all flex flex-col gap-2 ${task.completed
+                      ? 'bg-emerald-500/8 border-emerald-500/25'
+                      : 'bg-surface-container/40 border-border-subtle'
+                      }`}
                   >
                     <div className="flex items-start gap-2.5">
                       <div
-                        className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
-                          task.completed
-                            ? 'bg-emerald-500/20 text-emerald-700'
-                            : 'bg-primary/10 text-primary'
-                        }`}
+                        className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${task.completed
+                          ? 'bg-emerald-500/20 text-emerald-700'
+                          : 'bg-primary/10 text-primary'
+                          }`}
                       >
                         <span className="material-symbols-outlined text-[18px]">
                           {taskIcon}
@@ -551,9 +544,8 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
                         <div className="flex-1 h-2 rounded-full bg-surface-container-high overflow-hidden">
                           <div
                             style={{ width: `${pct}%` }}
-                            className={`h-full rounded-full transition-all duration-300 ${
-                              task.completed ? 'bg-emerald-600' : 'bg-primary'
-                            }`}
+                            className={`h-full rounded-full transition-all duration-300 ${task.completed ? 'bg-emerald-600' : 'bg-primary'
+                              }`}
                           />
                         </div>
                         <span className="text-xs font-semibold text-ink-secondary shrink-0">
