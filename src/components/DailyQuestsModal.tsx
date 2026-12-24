@@ -442,20 +442,11 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
                   </span>
                 </div>
 
-                <span
-                  className={`text-[11px] font-semibold shrink-0 ${isCurrentTier
-                    ? 'text-emerald-700'
-                    : pointsNeeded > 0
-                      ? 'text-ink-tertiary'
-                      : 'text-emerald-700'
-                    }`}
-                >
-                  {isCurrentTier
-                    ? 'Mốc hiện tại ✓'
-                    : pointsNeeded > 0
-                      ? `Cần thêm ${pointsNeeded} điểm`
-                      : 'Đã đạt ✓'}
-                </span>
+                {(isCurrentTier || pointsNeeded === 0) && (
+                  <span className="text-[11px] font-semibold shrink-0 text-emerald-700">
+                    {isCurrentTier ? 'Mốc hiện tại ✓' : 'Đã đạt ✓'}
+                  </span>
+                )}
               </div>
             </div>
 
