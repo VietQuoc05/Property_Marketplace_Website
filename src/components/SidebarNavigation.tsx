@@ -164,6 +164,7 @@ export const SidebarNavigation: React.FC = () => {
     const msgInterval = setInterval(checkUnreadMessages, 10000);
 
     const handleUserUpdate = () => {
+      getSocket();
       fetchCurrentUser();
       checkUnreadNotifications();
       checkUnreadMessages();

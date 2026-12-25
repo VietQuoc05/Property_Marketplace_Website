@@ -1,6 +1,7 @@
 import { io, Socket } from 'socket.io-client';
 
 let socket: Socket | null = null;
+let currentAuthToken = '';
 
 export const getSocket = (): Socket => {
   if (typeof window === 'undefined') {
@@ -9,12 +10,13 @@ export const getSocket = (): Socket => {
   }
 
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
-  const token = localStorage.getItem('accessToken');
+  const token = localStorage.getItem('accessToken') || '';
 
   if (!socket) {
+    currentAuthToken = token;
     socket = io(apiUrl, {
       auth: {
-        token: token || '',
+        token,
       },
       transports: ['websocket', 'polling'],
       autoConnect: true,
@@ -35,11 +37,16 @@ export const getSocket = (): Socket => {
       console.warn('[Socket.IO] Connection error:', error.message);
     });
   } else {
-    // If token changed, update auth.token
-    if (socket.auth && typeof socket.auth === 'object') {
-      (socket.auth as { token: string }).token = token || '';
-    }
-    if (!socket.connected && token) {
+    const tokenChanged = currentAuthToken !== token;
+    if (tokenChanged) {
+      currentAuthToken = token;
+      socket.auth = { token };
+      if (socket.connected) {
+        socket.disconnect().connect();
+      } else {
+        socket.connect();
+      }
+    } else if (!socket.connected && token) {
       socket.connect();
     }
   }
@@ -48,8 +55,10 @@ export const getSocket = (): Socket => {
 };
 
 export const updateSocketAuth = (token: string | null) => {
+  const normalized = token || '';
+  currentAuthToken = normalized;
   if (socket) {
-    socket.auth = { token: token || '' };
+    socket.auth = { token: normalized };
     if (socket.connected) {
       socket.disconnect().connect();
     } else {
@@ -59,6 +68,7 @@ export const updateSocketAuth = (token: string | null) => {
 };
 
 export const disconnectSocket = () => {
+  currentAuthToken = '';
   if (socket) {
     socket.disconnect();
     socket = null;

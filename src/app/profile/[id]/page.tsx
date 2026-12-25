@@ -6,7 +6,10 @@ import { useParams, useRouter } from 'next/navigation';
 import { ListingCard } from '@/components/ListingCard';
 import { ProfileSkeleton, ListingCardSkeleton } from '@/components/ui/Skeleton';
 import { openAuthModal } from '@/lib/auth-modal';
-import { getProfessionalScoreTheme } from '@/components/DailyQuestsModal';
+import {
+  ProfessionalTierIcon,
+  getProfessionalScoreTheme,
+} from '@/components/DailyQuestsModal';
 
 interface UserProfile {
   id: string;
@@ -246,9 +249,10 @@ export default function UserProfilePage() {
                   <span
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-bold ${profileScoreTheme.badgeClass}`}
                   >
-                    <span className={`material-symbols-outlined text-[15px] leading-none shrink-0 ${profileScoreTheme.iconClass}`}>
-                      workspace_premium
-                    </span>
+                    <ProfessionalTierIcon
+                      tierId={profileScoreTheme.tierId}
+                      className={`w-3.5 h-3.5 shrink-0 ${profileScoreTheme.iconClass}`}
+                    />
                     <span>
                       {profileScoreTheme.tierLabel}
                     </span>
@@ -306,7 +310,10 @@ export default function UserProfilePage() {
               <div className={`p-3.5 sm:p-4 rounded-xl border flex items-center justify-between ${profileScoreTheme.cardClass}`}>
                 <div className="flex items-center gap-3">
                   <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${profileScoreTheme.cardIconWrapClass}`}>
-                    <span className="material-symbols-outlined text-[20px]">workspace_premium</span>
+                    <ProfessionalTierIcon
+                      tierId={profileScoreTheme.tierId}
+                      className="w-5 h-5"
+                    />
                   </div>
                   <div>
                     <div className="text-[11px] text-ink-tertiary font-medium">Danh hiệu</div>

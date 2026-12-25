@@ -15,6 +15,149 @@ export interface ProfessionalScoreTheme {
   heroTierPillClass: string;
 }
 
+/**
+ * Minimalist custom vector emblem for each of the 6 professional tiers.
+ */
+export const ProfessionalTierIcon: React.FC<{
+  tierId: ProfessionalScoreTheme['tierId'];
+  className?: string;
+}> = ({ tierId, className = 'w-4 h-4' }) => {
+  switch (tierId) {
+    case 'NEON_CYAN':
+      // Huyền thoại (300+): Minimalist 3-peak crown
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={className}
+          aria-hidden="true"
+        >
+          <path
+            d="M3.75 17L5.5 7.5L9.75 11.5L12 5.25L14.25 11.5L18.5 7.5L20.25 17H3.75Z"
+            fill="currentColor"
+            fillOpacity="0.22"
+          />
+          <path d="M4.75 19.75H19.25" />
+        </svg>
+      );
+
+    case 'DEEP_BLUE':
+      // Chuyên gia (100+): Minimalist faceted diamond gem
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.85"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={className}
+          aria-hidden="true"
+        >
+          <path
+            d="M6.75 4.5H17.25L20.75 9.5L12 20.25L3.25 9.5L6.75 4.5Z"
+            fill="currentColor"
+            fillOpacity="0.16"
+          />
+          <path d="M3.5 9.5H20.5" />
+          <path d="M9.5 4.5L8.25 9.5L12 20.25L15.75 9.5L14.5 4.5" />
+        </svg>
+      );
+
+    case 'PURPLE':
+      // Uy tín (50+): Minimalist verified crest shield
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={className}
+          aria-hidden="true"
+        >
+          <path
+            d="M12 2.75L19.25 5.85V11.65C19.25 16.25 16.15 19.75 12 21.25C7.85 19.75 4.75 16.25 4.75 11.65V5.85L12 2.75Z"
+            fill="currentColor"
+            fillOpacity="0.16"
+          />
+          <path d="M9 12.15L11.1 14.25L15.25 10" />
+        </svg>
+      );
+
+    case 'ORANGE':
+      // Chuyên nghiệp (20+): Minimalist hexagon rank emblem with chevron
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={className}
+          aria-hidden="true"
+        >
+          <path
+            d="M12 2.75L19.75 7.25V16.75L12 21.25L4.25 16.75V7.25L12 2.75Z"
+            fill="currentColor"
+            fillOpacity="0.16"
+          />
+          <path d="M8.75 13.5L12 10.25L15.25 13.5" />
+        </svg>
+      );
+
+    case 'YELLOW':
+      // Tích cực (5+): Minimalist 4-point spark star
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={className}
+          aria-hidden="true"
+        >
+          <path
+            d="M12 3L14.45 9.55L21 12L14.45 14.45L12 21L9.55 14.45L3 12L9.55 9.55L12 3Z"
+            fill="currentColor"
+            fillOpacity="0.24"
+          />
+        </svg>
+      );
+
+    case 'GRAY':
+    default:
+      // Khởi đầu (<5): Minimalist ring with inner diamond core
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={className}
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="8.5" />
+          <path
+            d="M12 8.5L15.5 12L12 15.5L8.5 12L12 8.5Z"
+            fill="currentColor"
+            fillOpacity="0.2"
+          />
+        </svg>
+      );
+  }
+};
+
 export interface MilestoneTierInfo {
   id: ProfessionalScoreTheme['tierId'];
   rangeLabel: string;
@@ -383,9 +526,13 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
                     điểm
                   </span>
                   <span
-                    className={`ml-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${scoreTheme.heroTierPillClass}`}
+                    className={`ml-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${scoreTheme.heroTierPillClass}`}
                   >
-                    {tierLabel}
+                    <ProfessionalTierIcon
+                      tierId={scoreTheme.tierId}
+                      className={`w-3.5 h-3.5 shrink-0 ${scoreTheme.iconClass}`}
+                    />
+                    <span>{tierLabel}</span>
                   </span>
                 </div>
               </div>
@@ -404,6 +551,7 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
                 {MILESTONE_TIERS.map((m) => {
                   const isUserCurrent = m.id === scoreTheme.tierId;
                   const isSelected = m.id === activeInspectId;
+                  const mTheme = getProfessionalScoreTheme(m.sampleScore);
                   return (
                     <button
                       key={m.id}
@@ -417,7 +565,10 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
                           : 'bg-surface-card/55 hover:bg-surface-card/85 border-border-subtle text-ink-secondary'
                         }`}
                     >
-                      <span className={`w-2 h-2 rounded-full ${m.dotClass}`} />
+                      <ProfessionalTierIcon
+                        tierId={m.id}
+                        className={`w-3 h-3 shrink-0 ${mTheme.iconClass}`}
+                      />
                       <span>{m.rangeLabel}</span>
                     </button>
                   );
@@ -428,13 +579,12 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
               <div className="px-3 py-2 rounded-xl bg-surface-card/85 border border-border-subtle/80 flex items-center justify-between gap-2 flex-wrap text-xs">
                 <div className="flex items-center gap-2 min-w-0">
                   <span
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-bold shrink-0 ${inspectedTheme.badgeClass}`}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-bold shrink-0 ${inspectedTheme.badgeClass}`}
                   >
-                    <span
-                      className={`material-symbols-outlined text-[13px] leading-none ${inspectedTheme.iconClass}`}
-                    >
-                      workspace_premium
-                    </span>
+                    <ProfessionalTierIcon
+                      tierId={inspectedMilestone.id}
+                      className={`w-3.5 h-3.5 shrink-0 ${inspectedTheme.iconClass}`}
+                    />
                     <span>{inspectedMilestone.title}</span>
                   </span>
                   <span className="text-ink-secondary text-[11.5px] truncate">
