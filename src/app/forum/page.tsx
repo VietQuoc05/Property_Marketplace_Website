@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { openAuthModal } from '@/lib/auth-modal';
@@ -157,13 +157,26 @@ function formatModerationReason(reason: string): string {
   return reason;
 }
 
+const FORUM_PAGE_SIZE = 8;
+
 export default function ForumPage() {
   const router = useRouter();
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
   const [posts, setPosts] = useState<ForumPost[]>([]);
+  const [myDraftPosts, setMyDraftPosts] = useState<ForumPost[]>([]);
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [hasMore, setHasMore] = useState<boolean>(true);
+  const [loadingMore, setLoadingMore] = useState<boolean>(false);
+  const [loadMoreError, setLoadMoreError] = useState<boolean>(false);
+
+  const currentPageRef = useRef<number>(1);
+  const hasMoreRef = useRef<boolean>(true);
+  const isFetchingMoreRef = useRef<boolean>(false);
+  const forumQueryVersionRef = useRef<number>(0);
+  const forumAbortRef = useRef<AbortController | null>(null);
+  const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
 
   // Filters
   const [selectedCityFilter, setSelectedCityFilter] = useState<string>('');
@@ -230,12 +243,12 @@ export default function ForumPage() {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
-        setPosts((prev) =>
-          prev.map((p) =>
+        const markRetrying = (list: ForumPost[]) =>
+          list.map((p) =>
             p.id === postId
               ? {
                 ...p,
-                status: 'PENDING_REVIEW',
+                status: 'PENDING_REVIEW' as ForumPostStatus,
                 moderation: {
                   ...p.moderation,
                   decision: 'PENDING',
@@ -243,8 +256,9 @@ export default function ForumPage() {
                 },
               }
               : p,
-          ),
-        );
+          );
+        setMyDraftPosts(markRetrying);
+        setPosts(markRetrying);
       } else {
         alert('Không thể gửi yêu cầu duyệt lại lúc này. Vui lòng thử lại sau.');
       }
@@ -255,76 +269,272 @@ export default function ForumPage() {
     }
   };
 
-  // 1. Fetch User & Forum Posts & Cities
+  const buildForumQueryParams = useCallback(
+    (
+      page: number,
+      limit: number = FORUM_PAGE_SIZE,
+      filters?: {
+        cityId?: string;
+        needType?: string;
+        needSaleType?: string;
+      },
+    ) => {
+      const params = new URLSearchParams();
+      params.set('page', String(page));
+      params.set('limit', String(limit));
+
+      const cityVal = filters?.cityId ?? selectedCityFilter;
+      const typeVal = filters?.needType ?? selectedNeedTypeFilter;
+      const saleVal = filters?.needSaleType ?? selectedNeedSaleTypeFilter;
+
+      if (cityVal) params.set('cityId', cityVal);
+      if (typeVal) params.set('needType', typeVal);
+      if (saleVal) params.set('needSaleType', saleVal);
+
+      return params.toString();
+    },
+    [selectedCityFilter, selectedNeedTypeFilter, selectedNeedSaleTypeFilter],
+  );
+
+  // 1a. Fetch User, Posting Status, My Pending/Rejected Posts & Cities
   useEffect(() => {
-    async function initData() {
-      const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
-
-      // Fetch user profile & forum posting cooldown status if token exists
-      if (token) {
-        try {
-          const [res] = await Promise.all([
-            fetch(`${apiUrl}/auth/me`, {
-              headers: { Authorization: `Bearer ${token}` },
-            }),
-            fetchPostingStatus(token),
-          ]);
-          if (res.ok) {
-            const data = await res.json();
-            setCurrentUser(data);
-          }
-        } catch {
-          // ignore error
-        }
+    const syncAuthAndMyDrafts = async () => {
+      const token =
+        typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
+      if (!token) {
+        setCurrentUser(null);
+        setPostingStatus(null);
+        setMyDraftPosts([]);
+        return;
       }
 
-      // Fetch Cities for location selectors
       try {
-        const cityRes = await fetch(`${apiUrl}/locations/cities`);
-        if (cityRes.ok) {
-          const cityData = await cityRes.json();
-          setCities(Array.isArray(cityData) ? cityData : cityData.data || []);
-        }
-      } catch {
-        // ignore error
-      }
-
-      // Fetch forum posts (public PUBLISHED posts + current user's PENDING_REVIEW / REJECTED posts if logged in)
-      try {
-        const [publicRes, myRes] = await Promise.all([
-          fetch(`${apiUrl}/forum-posts`),
-          token
-            ? fetch(`${apiUrl}/forum-posts/me`, {
-              headers: { Authorization: `Bearer ${token}` },
-            }).catch(() => null)
-            : Promise.resolve(null),
+        const [authRes, myRes] = await Promise.all([
+          fetch(`${apiUrl}/auth/me`, {
+            headers: { Authorization: `Bearer ${token}` },
+          }),
+          fetch(`${apiUrl}/forum-posts/me`, {
+            headers: { Authorization: `Bearer ${token}` },
+          }).catch(() => null),
+          fetchPostingStatus(token),
         ]);
 
-        const publicPosts: ForumPost[] =
-          publicRes.ok ? await publicRes.json().then((d) => (Array.isArray(d) ? d : [])) : [];
-        const myPosts: ForumPost[] =
-          myRes && myRes.ok ? await myRes.json().then((d) => (Array.isArray(d) ? d : [])) : [];
-
-        const mergedMap = new Map<string, ForumPost>();
-        for (const p of [...myPosts, ...publicPosts]) {
-          if (p?.id && !mergedMap.has(p.id)) {
-            mergedMap.set(p.id, p);
-          }
+        if (authRes.ok) {
+          const data = await authRes.json();
+          setCurrentUser(data);
+        } else if (authRes.status === 401) {
+          setCurrentUser(null);
         }
 
-        const mergedList = Array.from(mergedMap.values()).sort(
-          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-        );
-        setPosts(mergedList);
-      } catch (err) {
-        console.error('Failed to fetch forum posts:', err);
-      } finally {
-        setLoading(false);
+        if (myRes && myRes.ok) {
+          const myData: ForumPost[] = await myRes
+            .json()
+            .then((d) => (Array.isArray(d) ? d : []));
+          // Keep only PENDING_REVIEW & REJECTED here; PUBLISHED posts stream cleanly from paginated /forum-posts
+          setMyDraftPosts(
+            myData.filter(
+              (p) => p?.id && p.status !== 'PUBLISHED',
+            ),
+          );
+        }
+      } catch {
+        // ignore
       }
+    };
+
+    syncAuthAndMyDrafts();
+
+    fetch(`${apiUrl}/locations/cities`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((cityData) => {
+        if (cityData) {
+          setCities(Array.isArray(cityData) ? cityData : cityData.data || []);
+        }
+      })
+      .catch(() => {});
+
+    window.addEventListener('haven:user-updated', syncAuthAndMyDrafts);
+    return () => {
+      forumAbortRef.current?.abort();
+      window.removeEventListener('haven:user-updated', syncAuthAndMyDrafts);
+    };
+  }, [apiUrl]);
+
+  // 1b. Fetch Page 1 of Paginated Public Forum Posts whenever filters change
+  useEffect(() => {
+    forumAbortRef.current?.abort();
+    const controller = new AbortController();
+    forumAbortRef.current = controller;
+    const requestVersion = ++forumQueryVersionRef.current;
+
+    currentPageRef.current = 1;
+    isFetchingMoreRef.current = false;
+    setLoadingMore(false);
+    setLoadMoreError(false);
+    setLoading(true);
+
+    const queryString = buildForumQueryParams(1, FORUM_PAGE_SIZE, {
+      cityId: selectedCityFilter,
+      needType: selectedNeedTypeFilter,
+      needSaleType: selectedNeedSaleTypeFilter,
+    });
+
+    fetch(`${apiUrl}/forum-posts?${queryString}`, {
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`Forum HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((payload) => {
+        if (requestVersion !== forumQueryVersionRef.current) return;
+        const items: ForumPost[] = Array.isArray(payload)
+          ? payload
+          : Array.isArray(payload?.data)
+            ? payload.data
+            : [];
+        const totalPages =
+          typeof payload?.meta?.totalPages === 'number'
+            ? payload.meta.totalPages
+            : items.length >= FORUM_PAGE_SIZE
+              ? 2
+              : 1;
+        const more = items.length > 0 && 1 < totalPages;
+
+        setPosts(items);
+        currentPageRef.current = 1;
+        hasMoreRef.current = more;
+        setHasMore(more);
+      })
+      .catch((err: any) => {
+        if (err?.name === 'AbortError') return;
+        console.error('Failed to fetch forum posts:', err);
+      })
+      .finally(() => {
+        if (requestVersion === forumQueryVersionRef.current) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [
+    apiUrl,
+    buildForumQueryParams,
+    selectedCityFilter,
+    selectedNeedTypeFilter,
+    selectedNeedSaleTypeFilter,
+  ]);
+
+  // 1c. Load next batch for Infinite Scroll
+  const loadMoreForumPosts = useCallback(async () => {
+    if (
+      loading ||
+      isFetchingMoreRef.current ||
+      !hasMoreRef.current
+    ) {
+      return;
     }
 
-    initData();
-  }, [apiUrl]);
+    isFetchingMoreRef.current = true;
+    setLoadingMore(true);
+    setLoadMoreError(false);
+
+    const requestVersion = forumQueryVersionRef.current;
+    const nextPage = currentPageRef.current + 1;
+    const controller = new AbortController();
+    forumAbortRef.current = controller;
+
+    const queryString = buildForumQueryParams(nextPage, FORUM_PAGE_SIZE);
+
+    try {
+      const res = await fetch(`${apiUrl}/forum-posts?${queryString}`, {
+        signal: controller.signal,
+      });
+
+      if (requestVersion !== forumQueryVersionRef.current) return;
+      if (!res.ok) throw new Error(`Forum HTTP ${res.status}`);
+
+      const payload = await res.json();
+      if (requestVersion !== forumQueryVersionRef.current) return;
+
+      const incoming: ForumPost[] = Array.isArray(payload)
+        ? payload
+        : Array.isArray(payload?.data)
+          ? payload.data
+          : [];
+
+      setPosts((prev) => {
+        const existingIds = new Set(prev.map((p) => p.id));
+        const uniqueIncoming = incoming.filter(
+          (p) => p?.id && !existingIds.has(p.id),
+        );
+        return uniqueIncoming.length > 0 ? [...prev, ...uniqueIncoming] : prev;
+      });
+
+      currentPageRef.current = nextPage;
+      const totalPages =
+        typeof payload?.meta?.totalPages === 'number'
+          ? payload.meta.totalPages
+          : incoming.length >= FORUM_PAGE_SIZE
+            ? nextPage + 1
+            : nextPage;
+      const more = incoming.length > 0 && nextPage < totalPages;
+      hasMoreRef.current = more;
+      setHasMore(more);
+    } catch (err: any) {
+      if (err?.name === 'AbortError') return;
+      if (requestVersion === forumQueryVersionRef.current) {
+        console.warn('Error loading more forum posts:', err);
+        setLoadMoreError(true);
+      }
+    } finally {
+      if (requestVersion === forumQueryVersionRef.current) {
+        isFetchingMoreRef.current = false;
+        setLoadingMore(false);
+      }
+    }
+  }, [apiUrl, buildForumQueryParams, loading]);
+
+  // 1d. IntersectionObserver prefetch before hitting the bottom of the forum feed
+  useEffect(() => {
+    if (
+      loading ||
+      loadingMore ||
+      loadMoreError ||
+      !hasMore ||
+      posts.length === 0
+    ) {
+      return;
+    }
+
+    const sentinel = loadMoreSentinelRef.current;
+    if (!sentinel || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          loadMoreForumPosts();
+        }
+      },
+      {
+        root: null,
+        rootMargin: '500px 0px',
+        threshold: 0,
+      },
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [
+    loading,
+    loadingMore,
+    loadMoreError,
+    hasMore,
+    posts.length,
+    loadMoreForumPosts,
+  ]);
 
   // Realtime Socket.IO updates for forum post AI moderation & live approvals
   useEffect(() => {
@@ -333,6 +543,8 @@ export default function ForumPage() {
 
     const handleForumPostCreated = (approvedPost: ForumPost) => {
       if (!approvedPost?.id) return;
+      // Once published, remove from myDraftPosts so it won't duplicate
+      setMyDraftPosts((prev) => prev.filter((p) => p.id !== approvedPost.id));
       setPosts((prev) => {
         const exists = prev.some((p) => p.id === approvedPost.id);
         if (exists) {
@@ -340,7 +552,7 @@ export default function ForumPage() {
             p.id === approvedPost.id ? { ...p, ...approvedPost, status: 'PUBLISHED' } : p,
           );
         }
-        return [approvedPost, ...prev];
+        return [{ ...approvedPost, status: 'PUBLISHED' }, ...prev];
       });
     };
 
@@ -351,8 +563,8 @@ export default function ForumPage() {
       reasons: string[];
     }) => {
       if (!data?.forumPostId) return;
-      setPosts((prev) =>
-        prev.map((p) =>
+      const applyModerationUpdate = (list: ForumPost[]) =>
+        list.map((p) =>
           p.id === data.forumPostId
             ? {
               ...p,
@@ -364,8 +576,35 @@ export default function ForumPage() {
               },
             }
             : p,
-        ),
-      );
+        );
+
+      if (data.status === 'PUBLISHED') {
+        setMyDraftPosts((prev) => {
+          const found = prev.find((p) => p.id === data.forumPostId);
+          if (found) {
+            const promoted: ForumPost = {
+              ...found,
+              status: 'PUBLISHED',
+              moderation: {
+                ...found.moderation,
+                decision: data.decision,
+                reasons: data.reasons,
+              },
+            };
+            setPosts((curr) =>
+              curr.some((p) => p.id === promoted.id)
+                ? applyModerationUpdate(curr)
+                : [promoted, ...curr],
+            );
+          }
+          return prev.filter((p) => p.id !== data.forumPostId);
+        });
+        setPosts(applyModerationUpdate);
+      } else {
+        setMyDraftPosts(applyModerationUpdate);
+        setPosts(applyModerationUpdate);
+      }
+
       const token =
         typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
       if (token) {
@@ -375,6 +614,7 @@ export default function ForumPage() {
 
     const handleForumPostDeleted = (data: { forumPostId: string }) => {
       if (!data?.forumPostId) return;
+      setMyDraftPosts((prev) => prev.filter((p) => p.id !== data.forumPostId));
       setPosts((prev) => prev.filter((p) => p.id !== data.forumPostId));
     };
 
@@ -508,7 +748,8 @@ export default function ForumPage() {
 
       const createdPayload: ForumPost & { deletedRejectedPostIds?: string[] } = await res.json();
       const deletedIds = new Set(createdPayload.deletedRejectedPostIds || []);
-      setPosts((prev) => {
+      setPosts((prev) => prev.filter((p) => !deletedIds.has(p.id)));
+      setMyDraftPosts((prev) => {
         const cleaned = prev.filter((p) => !deletedIds.has(p.id));
         return cleaned.some((p) => p.id === createdPayload.id)
           ? cleaned
@@ -545,6 +786,7 @@ export default function ForumPage() {
       });
 
       if (res.ok) {
+        setMyDraftPosts((prev) => prev.filter((p) => p.id !== postId));
         setPosts((prev) => prev.filter((p) => p.id !== postId));
       } else {
         alert('Không thể xóa bài đăng. Vui lòng thử lại sau.');
@@ -574,9 +816,20 @@ export default function ForumPage() {
     router.push(`/messages?${query}`);
   };
 
-  // Filtered posts (supports needSaleType + needType + city filter)
+  // Merged & filtered posts (user's own PENDING_REVIEW/REJECTED posts + paginated PUBLISHED posts)
   const filteredPosts = useMemo(() => {
-    return posts.filter((p) => {
+    const mergedMap = new Map<string, ForumPost>();
+    const sortedDrafts = [...myDraftPosts].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    );
+
+    for (const p of [...sortedDrafts, ...posts]) {
+      if (p?.id && !mergedMap.has(p.id)) {
+        mergedMap.set(p.id, p);
+      }
+    }
+
+    return Array.from(mergedMap.values()).filter((p) => {
       // 1. NeedSaleType filter
       if (selectedNeedSaleTypeFilter && p.needSaleType !== selectedNeedSaleTypeFilter) {
         return false;
@@ -594,7 +847,7 @@ export default function ForumPage() {
 
       return true;
     });
-  }, [posts, selectedCityFilter, selectedNeedSaleTypeFilter, selectedNeedTypeFilter]);
+  }, [myDraftPosts, posts, selectedCityFilter, selectedNeedSaleTypeFilter, selectedNeedTypeFilter]);
 
   // Helper avatar URL
   const getAvatarUrl = (url?: string | null) => {
@@ -1070,6 +1323,60 @@ export default function ForumPage() {
                     </article>
                   );
                 })}
+
+                {/* Seamless inline skeleton cards when infinite-scrolling next forum batch */}
+                {loadingMore &&
+                  [1, 2].map((i) => (
+                    <div
+                      key={`forum-load-more-skeleton-${i}`}
+                      className="bg-surface-card border border-border-subtle rounded-2xl p-6 animate-pulse flex flex-col gap-4"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-11 h-11 rounded-full bg-surface-container" />
+                        <div className="flex flex-col gap-1.5 flex-1">
+                          <div className="h-4 bg-surface-container rounded w-1/4" />
+                          <div className="h-3 bg-surface-container rounded w-1/6" />
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2">
+                          <div className="h-6 w-20 bg-surface-container rounded-full" />
+                          <div className="h-6 w-24 bg-surface-container rounded-full" />
+                        </div>
+                        <div className="h-8 w-24 bg-surface-container rounded-xl" />
+                      </div>
+                      <div className="h-5 bg-surface-container rounded w-3/4" />
+                      <div className="h-4 bg-surface-container rounded w-full" />
+                    </div>
+                  ))}
+
+                {/* Infinite Scroll Sentinel & Bottom Status */}
+                <div className="flex flex-col items-center justify-center pt-2 pb-1">
+                  <div
+                    ref={loadMoreSentinelRef}
+                    className="h-1 w-full pointer-events-none"
+                    aria-hidden="true"
+                  />
+
+                  {loadMoreError ? (
+                    <div className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-surface-card border border-border-subtle shadow-2xs text-xs text-ink-secondary">
+                      <span>Không thể tải thêm bài đăng</span>
+                      <button
+                        type="button"
+                        onClick={() => loadMoreForumPosts()}
+                        className="font-semibold text-accent-warm hover:underline cursor-pointer"
+                      >
+                        Thử lại
+                      </button>
+                    </div>
+                  ) : !loadingMore && !hasMore && filteredPosts.length >= FORUM_PAGE_SIZE ? (
+                    <div className="flex items-center gap-2 text-xs text-ink-tertiary py-2 select-none">
+                      <span className="w-8 h-px bg-border-subtle" />
+                      <span>Bạn đã xem hết bài đăng cộng đồng phù hợp</span>
+                      <span className="w-8 h-px bg-border-subtle" />
+                    </div>
+                  ) : null}
+                </div>
               </div>
             )}
 
