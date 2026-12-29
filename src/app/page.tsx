@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ListingCard } from '@/components/ListingCard';
@@ -49,6 +49,8 @@ interface RawListing {
   };
   [key: string]: any;
 }
+
+const FEED_PAGE_SIZE = 12;
 
 export default function Home() {
   const [listings, setListings] = useState<RawListing[]>([]);
@@ -121,6 +123,25 @@ export default function Home() {
   const [activeFilters, setActiveFilters] = useState<FilterState>({});
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [loadingListings, setLoadingListings] = useState(true);
+  const [hasMore, setHasMore] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState(false);
+
+  const currentPageRef = useRef(1);
+  const hasMoreRef = useRef(true);
+  const isFetchingMoreRef = useRef(false);
+  const feedQueryVersionRef = useRef(0);
+  const feedAbortRef = useRef<AbortController | null>(null);
+  const committedQueryRef = useRef<{
+    filterType?: string | null;
+    filters: FilterState;
+    searchQuery: string;
+  }>({
+    filterType: null,
+    filters: {},
+    searchQuery: '',
+  });
+  const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
 
   // Computes the summary text below "Gợi ý cho bạn hôm nay"
   const filterSummaryText = useMemo(() => {
@@ -137,92 +158,263 @@ export default function Home() {
   }, [filterSummaryText]);
 
   // Builds query string for backend API (/feed)
-  const buildFeedQueryParams = (
-    filterType?: string | null,
-    customFilters: FilterState = activeFilters,
-    searchQuery = searchTerm,
-  ) => {
-    const params = new URLSearchParams();
-    params.set('page', '1');
-    params.set('limit', '20');
+  const buildFeedQueryParams = useCallback(
+    (
+      filterType?: string | null,
+      customFilters: FilterState = activeFilters,
+      searchQuery = searchTerm,
+      page = 1,
+      limit = FEED_PAGE_SIZE,
+    ) => {
+      const params = new URLSearchParams();
+      params.set('page', String(page));
+      params.set('limit', String(limit));
 
-    // Search query
-    if (searchQuery?.trim()) {
-      params.set('search', searchQuery.trim());
-    }
+      // Search query
+      if (searchQuery?.trim()) {
+        params.set('search', searchQuery.trim());
+      }
 
-    // Filter by listingType: priority given to customFilters if set, else category pill
-    const effectiveListingType = customFilters.listingType || filterType;
-    if (effectiveListingType) {
-      params.set('listingType', effectiveListingType);
-    }
+      // Filter by listingType: priority given to customFilters if set, else category pill
+      const effectiveListingType = customFilters.listingType || filterType;
+      if (effectiveListingType) {
+        params.set('listingType', effectiveListingType);
+      }
 
-    // Strict location filters if chosen in filter popup
-    if (customFilters.cityId) params.set('cityId', customFilters.cityId);
-    if (customFilters.districtId) params.set('districtId', customFilters.districtId);
-    if (customFilters.wardId) params.set('wardId', customFilters.wardId);
-    if (customFilters.saleType) params.set('saleType', customFilters.saleType);
+      // Strict location filters if chosen in filter popup
+      if (customFilters.cityId) params.set('cityId', customFilters.cityId);
+      if (customFilters.districtId) params.set('districtId', customFilters.districtId);
+      if (customFilters.wardId) params.set('wardId', customFilters.wardId);
+      if (customFilters.saleType) params.set('saleType', customFilters.saleType);
 
-    if (customFilters.minPrice) {
-      const cleanMin = customFilters.minPrice.replace(/\D/g, '');
-      if (cleanMin) {
-        if (customFilters.saleType === 'SALE') {
-          params.set('minSalePrice', cleanMin);
-        } else if (customFilters.saleType === 'RENT') {
-          params.set('minRent', cleanMin);
-        } else {
-          params.set('minPrice', cleanMin);
+      if (customFilters.minPrice) {
+        const cleanMin = customFilters.minPrice.replace(/\D/g, '');
+        if (cleanMin) {
+          if (customFilters.saleType === 'SALE') {
+            params.set('minSalePrice', cleanMin);
+          } else if (customFilters.saleType === 'RENT') {
+            params.set('minRent', cleanMin);
+          } else {
+            params.set('minPrice', cleanMin);
+          }
         }
       }
-    }
-    if (customFilters.maxPrice) {
-      const cleanMax = customFilters.maxPrice.replace(/\D/g, '');
-      if (cleanMax) {
-        if (customFilters.saleType === 'SALE') {
-          params.set('maxSalePrice', cleanMax);
-        } else if (customFilters.saleType === 'RENT') {
-          params.set('maxRent', cleanMax);
-        } else {
-          params.set('maxPrice', cleanMax);
+      if (customFilters.maxPrice) {
+        const cleanMax = customFilters.maxPrice.replace(/\D/g, '');
+        if (cleanMax) {
+          if (customFilters.saleType === 'SALE') {
+            params.set('maxSalePrice', cleanMax);
+          } else if (customFilters.saleType === 'RENT') {
+            params.set('maxRent', cleanMax);
+          } else {
+            params.set('maxPrice', cleanMax);
+          }
         }
       }
-    }
 
-    if (customFilters.minSize) params.set('minSize', customFilters.minSize);
-    if (customFilters.maxSize) params.set('maxSize', customFilters.maxSize);
-    if (customFilters.br) params.set('minBr', customFilters.br);
-    if (customFilters.wc) params.set('minWc', customFilters.wc);
+      if (customFilters.minSize) params.set('minSize', customFilters.minSize);
+      if (customFilters.maxSize) params.set('maxSize', customFilters.maxSize);
+      if (customFilters.br) params.set('minBr', customFilters.br);
+      if (customFilters.wc) params.set('minWc', customFilters.wc);
 
-    return params.toString();
-  };
+      return params.toString();
+    },
+    [activeFilters, searchTerm],
+  );
+
+  const applyPageOneFeedResult = useCallback((feedData: any) => {
+    const items: RawListing[] = Array.isArray(feedData?.data) ? feedData.data : [];
+    const totalPages =
+      typeof feedData?.meta?.totalPages === 'number'
+        ? feedData.meta.totalPages
+        : items.length >= FEED_PAGE_SIZE
+          ? 2
+          : 1;
+    const more = items.length > 0 && 1 < totalPages;
+
+    setListings(items);
+    currentPageRef.current = 1;
+    hasMoreRef.current = more;
+    setHasMore(more);
+    isFetchingMoreRef.current = false;
+    setLoadingMore(false);
+    setLoadMoreError(false);
+  }, []);
 
   const fetchFeedListings = async (
     filterType?: string | null,
     customFilters: FilterState = activeFilters,
     searchQuery = searchTerm,
   ) => {
+    feedAbortRef.current?.abort();
+    const controller = new AbortController();
+    feedAbortRef.current = controller;
+    const requestVersion = ++feedQueryVersionRef.current;
+
+    committedQueryRef.current = {
+      filterType: filterType ?? null,
+      filters: customFilters,
+      searchQuery,
+    };
+    currentPageRef.current = 1;
+    isFetchingMoreRef.current = false;
+    setLoadingMore(false);
+    setLoadMoreError(false);
+
     const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
     setLoadingListings(true);
 
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
-    const queryString = buildFeedQueryParams(filterType, customFilters, searchQuery);
+    const queryString = buildFeedQueryParams(
+      filterType,
+      customFilters,
+      searchQuery,
+      1,
+      FEED_PAGE_SIZE,
+    );
 
     try {
       const feedRes = await fetch(`${apiUrl}/feed?${queryString}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
+        signal: controller.signal,
       });
+      if (requestVersion !== feedQueryVersionRef.current) return;
       if (feedRes.ok) {
         const data = await feedRes.json();
-        if (data.data && Array.isArray(data.data)) {
-          setListings(data.data);
-        }
+        if (requestVersion !== feedQueryVersionRef.current) return;
+        applyPageOneFeedResult(data);
       }
-    } catch (e) {
+    } catch (e: any) {
+      if (e?.name === 'AbortError') return;
       console.error('Error fetching feed:', e);
     } finally {
-      setLoadingListings(false);
+      if (requestVersion === feedQueryVersionRef.current) {
+        setLoadingListings(false);
+      }
     }
   };
+
+  const loadMoreFeedListings = useCallback(async () => {
+    if (
+      checkingAuth ||
+      loadingListings ||
+      isFetchingMoreRef.current ||
+      !hasMoreRef.current
+    ) {
+      return;
+    }
+
+    isFetchingMoreRef.current = true;
+    setLoadingMore(true);
+    setLoadMoreError(false);
+
+    const requestVersion = feedQueryVersionRef.current;
+    const nextPage = currentPageRef.current + 1;
+    const { filterType, filters, searchQuery } = committedQueryRef.current;
+
+    const controller = new AbortController();
+    feedAbortRef.current = controller;
+
+    const token =
+      typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+    const queryString = buildFeedQueryParams(
+      filterType,
+      filters,
+      searchQuery,
+      nextPage,
+      FEED_PAGE_SIZE,
+    );
+
+    try {
+      const feedRes = await fetch(`${apiUrl}/feed?${queryString}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        signal: controller.signal,
+      });
+
+      if (requestVersion !== feedQueryVersionRef.current) return;
+
+      if (!feedRes.ok) {
+        throw new Error(`Feed HTTP ${feedRes.status}`);
+      }
+
+      const data = await feedRes.json();
+      if (requestVersion !== feedQueryVersionRef.current) return;
+
+      const incoming: RawListing[] = Array.isArray(data?.data) ? data.data : [];
+
+      setListings((prev) => {
+        const existingIds = new Set(prev.map((item) => item.id));
+        const uniqueIncoming = incoming.filter(
+          (item) => item?.id && !existingIds.has(item.id),
+        );
+        return uniqueIncoming.length > 0 ? [...prev, ...uniqueIncoming] : prev;
+      });
+
+      currentPageRef.current = nextPage;
+      const totalPages =
+        typeof data?.meta?.totalPages === 'number'
+          ? data.meta.totalPages
+          : incoming.length >= FEED_PAGE_SIZE
+            ? nextPage + 1
+            : nextPage;
+      const more = incoming.length > 0 && nextPage < totalPages;
+      hasMoreRef.current = more;
+      setHasMore(more);
+    } catch (e: any) {
+      if (e?.name === 'AbortError') return;
+      if (requestVersion === feedQueryVersionRef.current) {
+        console.warn('Error loading more feed items:', e);
+        setLoadMoreError(true);
+      }
+    } finally {
+      if (requestVersion === feedQueryVersionRef.current) {
+        isFetchingMoreRef.current = false;
+        setLoadingMore(false);
+      }
+    }
+  }, [buildFeedQueryParams, checkingAuth, loadingListings]);
+
+  // Facebook / Instagram style prefetch before hitting the bottom of the feed
+  useEffect(() => {
+    if (
+      checkingAuth ||
+      loadingListings ||
+      loadingMore ||
+      loadMoreError ||
+      !hasMore ||
+      listings.length === 0
+    ) {
+      return;
+    }
+
+    const sentinel = loadMoreSentinelRef.current;
+    if (!sentinel || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          loadMoreFeedListings();
+        }
+      },
+      {
+        root: null,
+        rootMargin: '600px 0px',
+        threshold: 0,
+      },
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [
+    checkingAuth,
+    loadingListings,
+    loadingMore,
+    loadMoreError,
+    hasMore,
+    listings.length,
+    loadMoreFeedListings,
+  ]);
 
   // Synchronizes browser URL path & query string like ITviec without full page refresh
   const updateBrowserUrl = (filters: FilterState, search?: string): string => {
@@ -344,10 +536,19 @@ export default function Home() {
         }
       }
 
+      committedQueryRef.current = {
+        filterType: initialFilters.listingType || null,
+        filters: initialFilters,
+        searchQuery: initialSearch,
+      };
+      const initVersion = ++feedQueryVersionRef.current;
+
       const feedQueryString = buildFeedQueryParams(
         initialFilters.listingType || null,
         initialFilters,
-        initialSearch
+        initialSearch,
+        1,
+        FEED_PAGE_SIZE,
       );
 
       const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
@@ -360,8 +561,8 @@ export default function Home() {
           const feedRes = await fetch(`${apiUrl}/feed?${feedQueryString}`);
           if (feedRes.ok) {
             const feedData = await feedRes.json();
-            if (feedData.data && Array.isArray(feedData.data) && !isCancelled) {
-              setListings(feedData.data);
+            if (!isCancelled && initVersion === feedQueryVersionRef.current) {
+              applyPageOneFeedResult(feedData);
             }
           }
         } catch (e) {
@@ -402,8 +603,8 @@ export default function Home() {
           setFavoriteIds(new Set());
           if (feedRes.ok) {
             const feedData = await feedRes.json();
-            if (feedData.data && Array.isArray(feedData.data) && !isCancelled) {
-              setListings(feedData.data);
+            if (!isCancelled && initVersion === feedQueryVersionRef.current) {
+              applyPageOneFeedResult(feedData);
             }
           }
           return;
@@ -428,8 +629,8 @@ export default function Home() {
 
         if (feedRes.ok) {
           const feedData = await feedRes.json();
-          if (feedData.data && Array.isArray(feedData.data) && !isCancelled) {
-            setListings(feedData.data);
+          if (!isCancelled && initVersion === feedQueryVersionRef.current) {
+            applyPageOneFeedResult(feedData);
           }
         }
       } catch (e) {
@@ -494,6 +695,7 @@ export default function Home() {
 
     return () => {
       isCancelled = true;
+      feedAbortRef.current?.abort();
       window.removeEventListener('haven:user-updated', handleUserUpdatedOnHome);
     };
   }, [router]);
@@ -845,7 +1047,7 @@ export default function Home() {
           {/* Listing Cards Grid (2xN on Mobile, 3xN on Tablet, 4xN on Desktop) */}
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4 mt-1">
             {loadingListings ? (
-              Array.from({ length: 8 }).map((_, i) => (
+              Array.from({ length: FEED_PAGE_SIZE }).map((_, i) => (
                 <ListingCardSkeleton key={`feed-skeleton-${i}`} />
               ))
             ) : listings.length === 0 ? (
@@ -853,89 +1055,127 @@ export default function Home() {
                 Chưa có tin đăng nào phù hợp
               </div>
             ) : (
-              listings.map((item) => {
-                const isRent = item.saleType === 'RENT';
-                const priceNum = isRent ? Number(item.monthlyRent || 0) : Number(item.salePrice || 0);
-                
-                const locationStr = [
-                  item.ward?.name,
-                  item.district?.name,
-                  item.city?.name
-                ].filter(Boolean).join(', ') || item.address || 'Việt Nam';
+              <>
+                {listings.map((item) => {
+                  const isRent = item.saleType === 'RENT';
+                  const priceNum = isRent ? Number(item.monthlyRent || 0) : Number(item.salePrice || 0);
+                  
+                  const locationStr = [
+                    item.ward?.name,
+                    item.district?.name,
+                    item.city?.name
+                  ].filter(Boolean).join(', ') || item.address || 'Việt Nam';
 
-                // Map images array supporting string or image object with imageUrl/url
-                const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
-                const imageList = item.images?.map((img) => {
-                  if (typeof img === 'string') return img.startsWith('http') ? img : `${apiUrl}${img}`;
-                  const rawUrl = img.imageUrl || img.url || '';
-                  return rawUrl.startsWith('http') ? rawUrl : `${apiUrl}${rawUrl}`;
-                }).filter(Boolean) || [];
+                  // Map images array supporting string or image object with imageUrl/url
+                  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+                  const imageList = item.images?.map((img) => {
+                    if (typeof img === 'string') return img.startsWith('http') ? img : `${apiUrl}${img}`;
+                    const rawUrl = img.imageUrl || img.url || '';
+                    return rawUrl.startsWith('http') ? rawUrl : `${apiUrl}${rawUrl}`;
+                  }).filter(Boolean) || [];
 
-                const hostInfo = item.createdBy || item.user;
-                const hostId = hostInfo?.id || item.createdById;
-                const hostName = hostInfo?.fullName || hostInfo?.email?.split('@')[0] || 'Homers Host';
-                const hostAvatar = hostInfo?.avatarUrl
-                  ? (hostInfo.avatarUrl.startsWith('http') ? hostInfo.avatarUrl : `${apiUrl}${hostInfo.avatarUrl}`)
-                  : undefined;
+                  const hostInfo = item.createdBy || item.user;
+                  const hostId = hostInfo?.id || item.createdById;
+                  const hostName = hostInfo?.fullName || hostInfo?.email?.split('@')[0] || 'Homers Host';
+                  const hostAvatar = hostInfo?.avatarUrl
+                    ? (hostInfo.avatarUrl.startsWith('http') ? hostInfo.avatarUrl : `${apiUrl}${hostInfo.avatarUrl}`)
+                    : undefined;
 
-                return (
-                  <ListingCard
-                    key={item.id}
-                    id={item.id}
-                    title={item.title}
-                    price={priceNum}
-                    saleType={item.saleType || 'RENT'}
-                    location={locationStr}
-                    listingType={item.listingType}
-                    isDealable={item.isDealable}
-                    bedrooms={item.br}
-                    bathrooms={item.wc}
-                    area={item.size}
-                    images={imageList}
-                    isVerified={item.isVerified}
-                    hostId={hostId}
-                    hostName={hostName}
-                    hostAvatar={hostAvatar}
-                    createdAt={item.createdAt}
-                    isFavorite={favoriteIds.has(item.id)}
-                    compact={true}
-                    onFavoriteToggle={(id) => handleFavoriteToggle(id, favoriteIds.has(item.id))}
-                    onClick={(id) => {
-                      if (typeof window !== 'undefined' && window.innerWidth >= 768) {
-                        window.open(`/listings/${id}`, '_blank', 'noopener,noreferrer');
-                      } else {
-                        router.push(`/listings/${id}`);
-                      }
-                    }}
-                    onHostClick={(hId) => {
-                      const token =
-                        typeof window !== 'undefined'
-                          ? localStorage.getItem('accessToken')
-                          : null;
-                      if (!token) {
-                        openAuthModal({ postLogin: 'home' });
-                        return;
-                      }
-                      router.push(`/profile/${hId}`);
-                    }}
-                    onContactClick={() => {
-                      const token =
-                        typeof window !== 'undefined'
-                          ? localStorage.getItem('accessToken')
-                          : null;
-                      if (!token) {
-                        openAuthModal({ postLogin: 'home' });
-                        return;
-                      }
-                      if (hostId) {
-                        router.push(`/messages?userId=${hostId}`);
-                      }
-                    }}
-                  />
-                );
-              })
+                  return (
+                    <ListingCard
+                      key={item.id}
+                      id={item.id}
+                      title={item.title}
+                      price={priceNum}
+                      saleType={item.saleType || 'RENT'}
+                      location={locationStr}
+                      listingType={item.listingType}
+                      isDealable={item.isDealable}
+                      bedrooms={item.br}
+                      bathrooms={item.wc}
+                      area={item.size}
+                      images={imageList}
+                      isVerified={item.isVerified}
+                      hostId={hostId}
+                      hostName={hostName}
+                      hostAvatar={hostAvatar}
+                      createdAt={item.createdAt}
+                      isFavorite={favoriteIds.has(item.id)}
+                      compact={true}
+                      onFavoriteToggle={(id) => handleFavoriteToggle(id, favoriteIds.has(item.id))}
+                      onClick={(id) => {
+                        if (typeof window !== 'undefined' && window.innerWidth >= 768) {
+                          window.open(`/listings/${id}`, '_blank', 'noopener,noreferrer');
+                        } else {
+                          router.push(`/listings/${id}`);
+                        }
+                      }}
+                      onHostClick={(hId) => {
+                        const token =
+                          typeof window !== 'undefined'
+                            ? localStorage.getItem('accessToken')
+                            : null;
+                        if (!token) {
+                          openAuthModal({ postLogin: 'home' });
+                          return;
+                        }
+                        router.push(`/profile/${hId}`);
+                      }}
+                      onContactClick={() => {
+                        const token =
+                          typeof window !== 'undefined'
+                            ? localStorage.getItem('accessToken')
+                            : null;
+                        if (!token) {
+                          openAuthModal({ postLogin: 'home' });
+                          return;
+                        }
+                        if (hostId) {
+                          router.push(`/messages?userId=${hostId}`);
+                        }
+                      }}
+                    />
+                  );
+                })}
+
+                {/* Seamless inline skeleton cards when infinite-scrolling next batch */}
+                {loadingMore &&
+                  Array.from({ length: 4 }).map((_, i) => (
+                    <ListingCardSkeleton key={`feed-load-more-skeleton-${i}`} />
+                  ))}
+              </>
             )}
           </div>
+
+          {/* Infinite Scroll Sentinel & Bottom Status */}
+          {!loadingListings && listings.length > 0 && (
+            <div className="flex flex-col items-center justify-center pt-4 pb-2">
+              <div
+                ref={loadMoreSentinelRef}
+                className="h-1 w-full pointer-events-none"
+                aria-hidden="true"
+              />
+
+              {loadMoreError ? (
+                <div className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-surface-card border border-border-subtle shadow-2xs text-xs text-ink-secondary">
+                  <span>Không thể tải thêm tin đăng</span>
+                  <button
+                    type="button"
+                    onClick={() => loadMoreFeedListings()}
+                    className="font-semibold text-accent-warm hover:underline cursor-pointer"
+                  >
+                    Thử lại
+                  </button>
+                </div>
+              ) : !loadingMore && !hasMore && listings.length >= FEED_PAGE_SIZE ? (
+                <div className="flex items-center gap-2 text-xs text-ink-tertiary py-2 select-none">
+                  <span className="w-8 h-px bg-border-subtle" />
+                  <span>Bạn đã xem hết tin đăng phù hợp</span>
+                  <span className="w-8 h-px bg-border-subtle" />
+                </div>
+              ) : null}
+            </div>
+          )}
         </div>
       </main>
 
