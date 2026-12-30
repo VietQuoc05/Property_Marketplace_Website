@@ -155,13 +155,25 @@ export default function ProfilePage() {
           .catch(() => {});
 
         // 3. Fetch Cities (/locations/cities)
+        let loadedCities: City[] = [];
         const citiesRes = await fetch(`${apiUrl}/locations/cities`);
         if (citiesRes.ok) {
           const citiesData = await citiesRes.json();
           if (Array.isArray(citiesData)) {
-            setCities(citiesData);
+            loadedCities = citiesData;
           } else if (citiesData.data && Array.isArray(citiesData.data)) {
-            setCities(citiesData.data);
+            loadedCities = citiesData.data;
+          }
+          setCities(loadedCities);
+        }
+
+        // If navigated from location reminder notification (?editLocation=1), open edit mode automatically
+        if (typeof window !== 'undefined') {
+          const params = new URLSearchParams(window.location.search);
+          if (params.get('editLocation') === '1') {
+            setCityInputId(userData.cityId || loadedCities[0]?.id || '');
+            setIsEditingInfo(true);
+            window.history.replaceState({}, document.title, '/profile');
           }
         }
       } catch (err) {

@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { SidebarNavigation } from './SidebarNavigation';
 import { AuthModal } from './AuthModal';
 import { GamificationEventModal } from './GamificationEventModal';
+import { PhoneOnboardingModal } from './PhoneOnboardingModal';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -31,6 +32,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       </div>
       <AuthModal />
       <GamificationEventModal />
+      <PhoneOnboardingModal />
     </div>
   );
 };

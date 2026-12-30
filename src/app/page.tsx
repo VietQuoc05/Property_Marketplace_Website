@@ -691,12 +691,25 @@ export default function Home() {
         .catch(() => {});
     };
 
+    const handleOnboardingCompletedOnHome = () => {
+      const { filterType, filters, searchQuery } = committedQueryRef.current;
+      fetchFeedListings(filterType, filters, searchQuery);
+    };
+
     window.addEventListener('haven:user-updated', handleUserUpdatedOnHome);
+    window.addEventListener(
+      'haven:onboarding-completed',
+      handleOnboardingCompletedOnHome,
+    );
 
     return () => {
       isCancelled = true;
       feedAbortRef.current?.abort();
       window.removeEventListener('haven:user-updated', handleUserUpdatedOnHome);
+      window.removeEventListener(
+        'haven:onboarding-completed',
+        handleOnboardingCompletedOnHome,
+      );
     };
   }, [router]);
 

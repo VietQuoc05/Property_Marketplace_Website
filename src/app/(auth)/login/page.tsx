@@ -12,7 +12,6 @@ export default function AuthPage() {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [fullName, setFullName] = useState('');
   const [agreedToTerms, setAgreedToTerms] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -78,9 +77,7 @@ export default function AuthPage() {
 
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
     const endpoint = isLogin ? '/auth/login' : '/auth/register';
-    const payload = isLogin
-      ? { phone, password }
-      : { phone, password, fullName };
+    const payload = { phone, password };
 
     try {
       const response = await fetch(`${apiUrl}${endpoint}`, {
@@ -92,11 +89,19 @@ export default function AuthPage() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || 'Có lỗi xảy ra, vui lòng thử lại.');
+        const msg = Array.isArray(data.message)
+          ? data.message.join(', ')
+          : data.message || 'Có lỗi xảy ra, vui lòng thử lại.';
+        throw new Error(msg);
       }
 
       if (data.accessToken) {
         localStorage.setItem('accessToken', data.accessToken);
+        if (data.user) {
+          window.dispatchEvent(
+            new CustomEvent('haven:user-synced', { detail: data.user }),
+          );
+        }
         window.dispatchEvent(new Event('haven:user-updated'));
         router.push('/');
       } else {
@@ -202,17 +207,6 @@ export default function AuthPage() {
             <div className={`p-3 rounded-lg text-sm ${error.includes('thành công') ? 'bg-green-100 text-green-700' : 'bg-error-container text-on-error-container'}`}>
               {error}
             </div>
-          )}
-
-          {!isLogin && (
-            <Input
-              label="Họ và tên"
-              icon="badge"
-              placeholder="Nguyễn Văn An"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              required={!isLogin}
-            />
           )}
 
           <Input

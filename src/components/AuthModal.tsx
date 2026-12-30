@@ -17,7 +17,6 @@ export const AuthModal: React.FC = () => {
   const [isLogin, setIsLogin] = useState(true);
   const [postLogin, setPostLogin] = useState<PostLoginBehavior>('home');
 
-  const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -29,7 +28,6 @@ export const AuthModal: React.FC = () => {
   const pathname = usePathname();
 
   const resetForm = () => {
-    setFullName('');
     setPhone('');
     setPassword('');
     setConfirmPassword('');
@@ -117,9 +115,7 @@ export const AuthModal: React.FC = () => {
 
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
     const endpoint = isLogin ? '/auth/login' : '/auth/register';
-    const payload = isLogin
-      ? { phone, password }
-      : { phone, password, fullName };
+    const payload = { phone, password };
 
     try {
       const response = await fetch(`${apiUrl}${endpoint}`, {
@@ -298,17 +294,6 @@ export const AuthModal: React.FC = () => {
             >
               {error}
             </div>
-          )}
-
-          {!isLogin && (
-            <Input
-              label="Họ và tên"
-              icon="badge"
-              placeholder="Nguyễn Văn An"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              required={!isLogin}
-            />
           )}
 
           <Input

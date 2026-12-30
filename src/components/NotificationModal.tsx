@@ -14,10 +14,13 @@ export interface NotificationItem {
     | 'LISTING_APPROVED'
     | 'LISTING_REJECTED'
     | 'FORUM_POST_APPROVED'
-    | 'FORUM_POST_REJECTED';
+    | 'FORUM_POST_REJECTED'
+    | 'UPDATE_LOCATION_REMINDER';
   title: string;
   content: string;
   data?: {
+    actionUrl?: string;
+    editLocation?: boolean;
     contractId?: string;
     invitationId?: string;
     contractName?: string;
@@ -40,6 +43,7 @@ export interface NotificationItem {
     note?: string | null;
   };
   isRead: boolean;
+  isDeletable?: boolean;
   createdAt: string;
 }
 
@@ -339,13 +343,14 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
   const renderNotificationCard = (notif: NotificationItem) => {
     const isContract = notif.type === 'CONTRACT_INVITATION';
     const isContactRequest = notif.type === 'LISTING_CONTACT_REQUEST';
+    const isLocationReminder = notif.type === 'UPDATE_LOCATION_REMINDER';
     const isForumApproved = notif.type === 'FORUM_POST_APPROVED';
     const isForumRejected = notif.type === 'FORUM_POST_REJECTED';
     const isListingApproved =
       notif.type === 'LISTING_APPROVED' || isForumApproved;
     const isListingRejected =
       notif.type === 'LISTING_REJECTED' || isForumRejected;
-    const isModeration = isListingApproved || isListingRejected;
+    const canDelete = notif.isDeletable !== false && !isLocationReminder;
 
     const invitationId = notif.data?.invitationId;
     const backendStatus = notif.data?.invitationStatus;
@@ -375,7 +380,10 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
         key={notif.id}
         onClick={() => {
           if (!notif.isRead) handleMarkAsRead(notif.id);
-          if (isForumApproved || isForumRejected) {
+          if (isLocationReminder) {
+            router.push(notif.data?.actionUrl || '/profile?editLocation=1');
+            onClose();
+          } else if (isForumApproved || isForumRejected) {
             router.push('/forum');
             onClose();
           } else if (isListingRejected) {
@@ -391,7 +399,13 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
         <div className="flex items-start justify-between gap-3 w-full">
           <div className="flex items-start gap-3 min-w-0 flex-1">
             {/* Avatar on Left */}
-            {isContract ? (
+            {isLocationReminder ? (
+              <div className="w-11 h-11 rounded-full bg-accent-warm/15 text-accent-warm flex items-center justify-center flex-shrink-0 border border-accent-warm/30">
+                <span className="material-symbols-outlined text-[22px]">
+                  edit_location_alt
+                </span>
+              </div>
+            ) : isContract ? (
               <div className="w-11 h-11 rounded-full bg-primary/10 text-primary flex items-center justify-center flex-shrink-0 border border-primary/20">
                 <span className="material-symbols-outlined text-[20px]">handshake</span>
               </div>
@@ -443,7 +457,14 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
             {/* Text Description */}
             <div className="flex flex-col text-sm leading-snug min-w-0 flex-1 pt-0.5">
               <p className="text-ink-primary font-normal text-[13px] leading-relaxed">
-                {isContract ? (
+                {isLocationReminder ? (
+                  <>
+                    <span className="font-semibold text-ink-primary mr-1">
+                      {notif.title}
+                    </span>
+                    <span className="text-ink-secondary">{notif.content}</span>
+                  </>
+                ) : isContract ? (
                   <>
                     <span className="font-semibold text-ink-primary mr-1">
                       {notif.data?.landlordName || 'Chủ trọ'}
@@ -517,7 +538,23 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
 
           {/* Action Buttons on Right (Icons only to save space) */}
           <div className="flex items-center gap-1.5 flex-shrink-0 pt-0.5">
-            {isContract ? (
+            {isLocationReminder ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (!notif.isRead) handleMarkAsRead(notif.id);
+                  router.push(notif.data?.actionUrl || '/profile?editLocation=1');
+                  onClose();
+                }}
+                className="w-8 h-8 rounded-full bg-primary/10 hover:bg-primary/20 text-primary flex items-center justify-center transition-colors shadow-xs cursor-pointer"
+                title="Cập nhật khu vực sinh sống"
+              >
+                <span className="material-symbols-outlined text-[18px]">
+                  arrow_forward
+                </span>
+              </button>
+            ) : isContract ? (
               status === 'APPROVED' ? (
                 <div className="flex items-center gap-1">
                   <span className="text-[11px] font-semibold text-emerald-600 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/30">
@@ -622,18 +659,20 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
               </>
             )}
 
-            {/* Nút Xóa thông báo (Biểu tượng dấu X) */}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleDeleteNotification(notif.id);
-              }}
-              className="w-8 h-8 rounded-full bg-surface-container hover:bg-rose-500/10 text-ink-tertiary hover:text-rose-600 flex items-center justify-center transition-colors shadow-xs"
-              title="Xóa thông báo này"
-            >
-              <span className="material-symbols-outlined text-[18px]">close</span>
-            </button>
+            {/* Nút Xóa thông báo (Ẩn đối với thông báo hệ thống không thể xóa) */}
+            {canDelete && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleDeleteNotification(notif.id);
+                }}
+                className="w-8 h-8 rounded-full bg-surface-container hover:bg-rose-500/10 text-ink-tertiary hover:text-rose-600 flex items-center justify-center transition-colors shadow-xs cursor-pointer"
+                title="Xóa thông báo này"
+              >
+                <span className="material-symbols-outlined text-[18px]">close</span>
+              </button>
+            )}
           </div>
         </div>
 
