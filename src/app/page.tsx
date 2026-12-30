@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import { ListingCard } from '@/components/ListingCard';
 import { ListingCardSkeleton } from '@/components/ui/Skeleton';
 import { FilterModal } from '@/components/FilterModal';
-import { getSocket } from '@/lib/socket';
 import { openAuthModal, POST_OAUTH_REDIRECT_KEY } from '@/lib/auth-modal';
 import {
   buildFilterUrl,
@@ -742,64 +741,6 @@ export default function Home() {
     window.addEventListener('popstate', handlePopState);
     return () => {
       window.removeEventListener('popstate', handlePopState);
-    };
-  }, []);
-
-  // Realtime Feed & Listing Socket.IO listeners
-  useEffect(() => {
-    const socket = getSocket();
-    if (!socket) return;
-
-    const handleNewListing = (newListing: RawListing) => {
-      if (!newListing?.id) return;
-      setListings((prev) => {
-        if (prev.some((l) => l.id === newListing.id)) return prev;
-        return [newListing, ...prev];
-      });
-    };
-
-    const handleListingUpdated = (updatedListing: RawListing) => {
-      if (!updatedListing?.id) return;
-      setListings((prev) =>
-        prev.map((l) => (l.id === updatedListing.id ? { ...l, ...updatedListing } : l))
-      );
-    };
-
-    const handleInterestCountChanged = (data: { listingId: string; interestScore: number }) => {
-      if (!data?.listingId) return;
-      setListings((prev) =>
-        prev.map((l) =>
-          l.id === data.listingId
-            ? {
-                ...l,
-                interestScore: data.interestScore,
-                _count: {
-                  ...l._count,
-                  interests: data.interestScore,
-                },
-              }
-            : l
-        )
-      );
-    };
-
-    const handleListingDeleted = (data: { listingId: string }) => {
-      if (!data?.listingId) return;
-      setListings((prev) => prev.filter((l) => l.id !== data.listingId));
-    };
-
-    socket.on('feed:new_listing', handleNewListing);
-    socket.on('listing:created', handleNewListing);
-    socket.on('listing:updated', handleListingUpdated);
-    socket.on('listing:interest_count_changed', handleInterestCountChanged);
-    socket.on('listing:deleted', handleListingDeleted);
-
-    return () => {
-      socket.off('feed:new_listing', handleNewListing);
-      socket.off('listing:created', handleNewListing);
-      socket.off('listing:updated', handleListingUpdated);
-      socket.off('listing:interest_count_changed', handleInterestCountChanged);
-      socket.off('listing:deleted', handleListingDeleted);
     };
   }, []);
 

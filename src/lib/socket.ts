@@ -19,7 +19,7 @@ export const getSocket = (): Socket => {
         token,
       },
       transports: ['websocket', 'polling'],
-      autoConnect: true,
+      autoConnect: Boolean(token),
       reconnection: true,
       reconnectionAttempts: 10,
       reconnectionDelay: 2000,
@@ -41,7 +41,11 @@ export const getSocket = (): Socket => {
     if (tokenChanged) {
       currentAuthToken = token;
       socket.auth = { token };
-      if (socket.connected) {
+      if (!token) {
+        if (socket.connected) {
+          socket.disconnect();
+        }
+      } else if (socket.connected) {
         socket.disconnect().connect();
       } else {
         socket.connect();
@@ -59,7 +63,11 @@ export const updateSocketAuth = (token: string | null) => {
   currentAuthToken = normalized;
   if (socket) {
     socket.auth = { token: normalized };
-    if (socket.connected) {
+    if (!normalized) {
+      if (socket.connected) {
+        socket.disconnect();
+      }
+    } else if (socket.connected) {
       socket.disconnect().connect();
     } else {
       socket.connect();

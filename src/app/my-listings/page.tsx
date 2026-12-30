@@ -163,7 +163,10 @@ export default function MyListingsPage() {
 
     const socket = getSocket();
     if (socket) {
-      const handleInterestCountChanged = (data: { listingId: string; interestScore: number }) => {
+      const handleInterestUpdated = (data: {
+        listingId: string;
+        interestScore: number;
+      }) => {
         setListings((prev) =>
           prev.map((l) =>
             l.id === data.listingId
@@ -180,7 +183,7 @@ export default function MyListingsPage() {
         );
       };
 
-      const handleContactRequestCountChanged = (data: {
+      const handleContactRequestUpdated = (data: {
         listingId: string;
         contactRequestCount: number;
       }) => {
@@ -198,27 +201,6 @@ export default function MyListingsPage() {
               : l
           )
         );
-      };
-
-      const handleListingUpdated = (updatedListing: RawListing) => {
-        setListings((prev) =>
-          prev.map((l) => (l.id === updatedListing.id ? { ...l, ...updatedListing } : l))
-        );
-      };
-
-      const handleListingCreated = (newListing: RawListing) => {
-        const myId = user?.id;
-        if (myId && (newListing as any).createdById === myId) {
-          setListings((prev) => {
-            if (prev.some((l) => l.id === newListing.id)) return prev;
-            return [newListing, ...prev];
-          });
-        }
-      };
-
-      const handleListingDeleted = (data: { listingId: string }) => {
-        if (!data?.listingId) return;
-        setListings((prev) => prev.filter((l) => l.id !== data.listingId));
       };
 
       const handleListingModerated = (data: {
@@ -244,19 +226,13 @@ export default function MyListingsPage() {
         );
       };
 
-      socket.on('listing:interest_count_changed', handleInterestCountChanged);
-      socket.on('listing:contact_request_count_changed', handleContactRequestCountChanged);
-      socket.on('listing:updated', handleListingUpdated);
-      socket.on('listing:created', handleListingCreated);
-      socket.on('listing:deleted', handleListingDeleted);
+      socket.on('listing:interest_updated', handleInterestUpdated);
+      socket.on('listing:contact_request_updated', handleContactRequestUpdated);
       socket.on('listing:moderated', handleListingModerated);
 
       return () => {
-        socket.off('listing:interest_count_changed', handleInterestCountChanged);
-        socket.off('listing:contact_request_count_changed', handleContactRequestCountChanged);
-        socket.off('listing:updated', handleListingUpdated);
-        socket.off('listing:created', handleListingCreated);
-        socket.off('listing:deleted', handleListingDeleted);
+        socket.off('listing:interest_updated', handleInterestUpdated);
+        socket.off('listing:contact_request_updated', handleContactRequestUpdated);
         socket.off('listing:moderated', handleListingModerated);
       };
     }

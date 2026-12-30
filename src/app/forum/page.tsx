@@ -536,25 +536,11 @@ export default function ForumPage() {
     loadMoreForumPosts,
   ]);
 
-  // Realtime Socket.IO updates for forum post AI moderation & live approvals
+  // Realtime Socket.IO listener for the author's own AI moderation result only
+  // (Public forum feed does not receive live broadcasts so it stays cache-friendly)
   useEffect(() => {
     const socket = getSocket();
     if (!socket) return;
-
-    const handleForumPostCreated = (approvedPost: ForumPost) => {
-      if (!approvedPost?.id) return;
-      // Once published, remove from myDraftPosts so it won't duplicate
-      setMyDraftPosts((prev) => prev.filter((p) => p.id !== approvedPost.id));
-      setPosts((prev) => {
-        const exists = prev.some((p) => p.id === approvedPost.id);
-        if (exists) {
-          return prev.map((p) =>
-            p.id === approvedPost.id ? { ...p, ...approvedPost, status: 'PUBLISHED' } : p,
-          );
-        }
-        return [{ ...approvedPost, status: 'PUBLISHED' }, ...prev];
-      });
-    };
 
     const handleForumPostModerated = (data: {
       forumPostId: string;
@@ -612,20 +598,10 @@ export default function ForumPage() {
       }
     };
 
-    const handleForumPostDeleted = (data: { forumPostId: string }) => {
-      if (!data?.forumPostId) return;
-      setMyDraftPosts((prev) => prev.filter((p) => p.id !== data.forumPostId));
-      setPosts((prev) => prev.filter((p) => p.id !== data.forumPostId));
-    };
-
-    socket.on('forum_post:created', handleForumPostCreated);
     socket.on('forum_post:moderated', handleForumPostModerated);
-    socket.on('forum_post:deleted', handleForumPostDeleted);
 
     return () => {
-      socket.off('forum_post:created', handleForumPostCreated);
       socket.off('forum_post:moderated', handleForumPostModerated);
-      socket.off('forum_post:deleted', handleForumPostDeleted);
     };
   }, []);
 
