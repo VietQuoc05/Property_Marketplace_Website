@@ -126,7 +126,7 @@ export default function Home() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState(false);
 
-  const currentPageRef = useRef(1);
+  const nextCursorRef = useRef<string | null>(null);
   const hasMoreRef = useRef(true);
   const isFetchingMoreRef = useRef(false);
   const feedQueryVersionRef = useRef(0);
@@ -156,18 +156,21 @@ export default function Home() {
     };
   }, [filterSummaryText]);
 
-  // Builds query string for backend API (/feed)
+  // Builds query string for backend API (/feed) using Two-Phase Keyset Cursor Pagination
   const buildFeedQueryParams = useCallback(
     (
       filterType?: string | null,
       customFilters: FilterState = activeFilters,
       searchQuery = searchTerm,
-      page = 1,
+      cursor: string | null = null,
       limit = FEED_PAGE_SIZE,
     ) => {
       const params = new URLSearchParams();
-      params.set('page', String(page));
+      params.set('cursorMode', '1');
       params.set('limit', String(limit));
+      if (cursor) {
+        params.set('cursor', cursor);
+      }
 
       // Search query
       if (searchQuery?.trim()) {
@@ -223,16 +226,17 @@ export default function Home() {
 
   const applyPageOneFeedResult = useCallback((feedData: any) => {
     const items: RawListing[] = Array.isArray(feedData?.data) ? feedData.data : [];
-    const totalPages =
-      typeof feedData?.meta?.totalPages === 'number'
-        ? feedData.meta.totalPages
-        : items.length >= FEED_PAGE_SIZE
-          ? 2
-          : 1;
-    const more = items.length > 0 && 1 < totalPages;
+    const nextCursor: string | null =
+      typeof feedData?.meta?.nextCursor === 'string' && feedData.meta.nextCursor
+        ? feedData.meta.nextCursor
+        : null;
+    const more =
+      typeof feedData?.meta?.hasMore === 'boolean'
+        ? feedData.meta.hasMore && Boolean(nextCursor)
+        : Boolean(nextCursor);
 
     setListings(items);
-    currentPageRef.current = 1;
+    nextCursorRef.current = nextCursor;
     hasMoreRef.current = more;
     setHasMore(more);
     isFetchingMoreRef.current = false;
@@ -255,7 +259,7 @@ export default function Home() {
       filters: customFilters,
       searchQuery,
     };
-    currentPageRef.current = 1;
+    nextCursorRef.current = null;
     isFetchingMoreRef.current = false;
     setLoadingMore(false);
     setLoadMoreError(false);
@@ -268,7 +272,7 @@ export default function Home() {
       filterType,
       customFilters,
       searchQuery,
-      1,
+      null,
       FEED_PAGE_SIZE,
     );
 
@@ -294,11 +298,13 @@ export default function Home() {
   };
 
   const loadMoreFeedListings = useCallback(async () => {
+    const cursorToFetch = nextCursorRef.current;
     if (
       checkingAuth ||
       loadingListings ||
       isFetchingMoreRef.current ||
-      !hasMoreRef.current
+      !hasMoreRef.current ||
+      !cursorToFetch
     ) {
       return;
     }
@@ -308,7 +314,6 @@ export default function Home() {
     setLoadMoreError(false);
 
     const requestVersion = feedQueryVersionRef.current;
-    const nextPage = currentPageRef.current + 1;
     const { filterType, filters, searchQuery } = committedQueryRef.current;
 
     const controller = new AbortController();
@@ -321,7 +326,7 @@ export default function Home() {
       filterType,
       filters,
       searchQuery,
-      nextPage,
+      cursorToFetch,
       FEED_PAGE_SIZE,
     );
 
@@ -350,14 +355,16 @@ export default function Home() {
         return uniqueIncoming.length > 0 ? [...prev, ...uniqueIncoming] : prev;
       });
 
-      currentPageRef.current = nextPage;
-      const totalPages =
-        typeof data?.meta?.totalPages === 'number'
-          ? data.meta.totalPages
-          : incoming.length >= FEED_PAGE_SIZE
-            ? nextPage + 1
-            : nextPage;
-      const more = incoming.length > 0 && nextPage < totalPages;
+      const nextCursor: string | null =
+        typeof data?.meta?.nextCursor === 'string' && data.meta.nextCursor
+          ? data.meta.nextCursor
+          : null;
+      const more =
+        incoming.length > 0 &&
+        Boolean(nextCursor) &&
+        (typeof data?.meta?.hasMore === 'boolean' ? data.meta.hasMore : true);
+
+      nextCursorRef.current = nextCursor;
       hasMoreRef.current = more;
       setHasMore(more);
     } catch (e: any) {
@@ -546,7 +553,7 @@ export default function Home() {
         initialFilters.listingType || null,
         initialFilters,
         initialSearch,
-        1,
+        null,
         FEED_PAGE_SIZE,
       );
 
