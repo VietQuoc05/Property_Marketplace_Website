@@ -716,40 +716,6 @@ export const DailyQuestsModal: React.FC<DailyQuestsModalProps> = ({
               })
             )}
           </div>
-
-          {/* Penalty Rules Notice */}
-          <div className="p-3.5 rounded-2xl bg-rose-500/8 border border-rose-500/20 flex flex-col gap-1.5">
-            <div className="text-xs font-bold text-rose-700 flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-[16px]">
-                gavel
-              </span>
-              <span>Quy định trừ điểm vi phạm</span>
-            </div>
-            <ul className="text-xs text-ink-secondary space-y-1 pl-1">
-              {(overview?.penalties || [
-                {
-                  id: 'MODERATION_VIOLATION',
-                  title: 'Đăng tin hoặc bài cộng đồng không vượt qua kiểm duyệt',
-                  pointsDelta: -1,
-                },
-                {
-                  id: 'POSTING_BAN_72H',
-                  title: 'Bị khóa tính năng đăng tin / cộng đồng 72 giờ',
-                  pointsDelta: -5,
-                },
-              ]).map((p) => (
-                <li
-                  key={p.id}
-                  className="flex items-center justify-between gap-2"
-                >
-                  <span>• {p.title}</span>
-                  <span className="font-bold text-rose-600 shrink-0">
-                    {p.pointsDelta} điểm
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
         </div>
       </div>
     </div>
